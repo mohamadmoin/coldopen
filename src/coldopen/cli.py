@@ -12,6 +12,7 @@
   coldopen video <cut> <shape> [--draft]          render the picture
   coldopen mux <cut> <shape>                      join picture and sound into the finished file
   coldopen asr-check <wav>                        transcribe a mix, to check that every line is still understood
+  coldopen clean                                  delete the caches in work/ (upscaled frames can take several GB)
 
 Run them inside a project folder, or pass -C <folder>."""
 import argparse, sys
@@ -70,6 +71,7 @@ def main(argv=None):
     s.add_argument("cut"); s.add_argument("shape"); s.add_argument("i0", type=int); s.add_argument("i1", type=int); s.add_argument("out"); s.add_argument("--draft", action="store_true")
     s = sub.add_parser("mux", help="join the rendered picture and the mix")
     s.add_argument("cut"); s.add_argument("shape")
+    sub.add_parser("clean", help="delete the caches in work/ that are rebuilt on demand (they can be several GB)")
     s = sub.add_parser("asr-check", help="transcribe a finished mix and print the words with times")
     s.add_argument("wav"); s.add_argument("--provider", choices=["soniox", "whisper"]); s.add_argument("--model", default="small")
     args = ap.parse_args(argv)
@@ -158,6 +160,9 @@ def run(args, ap):
         elif c == "mux":
             from . import render
             render.mux(args.cut, args.shape)
+    elif c == "clean":
+        from . import render
+        render.clean()
     elif c == "asr-check":
         from . import transcribe
         transcribe.check_mix(Path(args.wav), args.provider, args.model)

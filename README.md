@@ -33,6 +33,7 @@ Every stage is its own command. None of them calls another, so you can skip or r
 | Look before rendering | `coldopen stills <cut> <shape> <times>` | Finished frames at chosen moments |
 | Render | `coldopen video <cut> <shape>`, `coldopen mux <cut> <shape>` | The finished file in 16:9 or 9:16 |
 | Check the result | `coldopen asr-check <mix.wav>` | The words a recogniser hears in the mix, to confirm every line is still understood |
+| Free disk space | `coldopen clean` | The caches in `work/` deleted; upscaled frames alone take about 4 GB per shape for a 90-second cut |
 
 The picture is framed from a single wide shot: faces are found, and each shot shows one speaker, two speakers in two
 panels, or the real wide shot. Text (captions with highlighted words, a word list, big numbers, title cards) is laid out

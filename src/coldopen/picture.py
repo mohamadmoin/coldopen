@@ -133,9 +133,10 @@ def region(img, n_src, crop):
     up = upscale.upscale4(part) if part.shape[0] * part.shape[1] <= 420000 else upscale.upscale4_tiled(part)
     soft = cv2.resize(part, (up.shape[1], up.shape[0]), interpolation=cv2.INTER_CUBIC)
     up = cv2.addWeighted(up, 0.85, soft, 0.15, 0)      # a little of the plain enlargement keeps skin from looking drawn
-    cache.mkdir(parents=True, exist_ok=True)
     ok, buf = cv2.imencode(".jpg", up, [cv2.IMWRITE_JPEG_QUALITY, 94])
-    f.write_bytes(buf.tobytes())
+    if p.upscale_cache:                                # about 1 MB a region: a minute and a half of video is several GB per shape
+        cache.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(buf.tobytes())
     return cv2.imdecode(buf, cv2.IMREAD_COLOR), 4.0, x0, y0      # the same pixels a later run reads back, so a render never depends on what was cached
 
 

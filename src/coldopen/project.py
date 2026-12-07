@@ -72,6 +72,7 @@ class Project:
         self.card_background = d.get("card_background")
         self.keep_clear = d.get("keep_clear", [])
         self.upscale = bool(d.get("upscale", True))
+        self.upscale_cache = bool(d.get("upscale_cache", True))
         self.denoise = d.get("denoise", {"keep": 0.03})
 
     # ---- framing facts
@@ -194,7 +195,7 @@ def runs(edl):
 
 # ---------------------------------------------------------------- checking
 P_KEYS = {"format", "source", "languages", "direction", "speakers", "two_up", "wide", "keep_clear", "room_tone", "card_background",
-          "brand", "grade", "loudness", "upscale", "denoise"}
+          "brand", "grade", "loudness", "upscale", "upscale_cache", "denoise"}
 P_SUB = {"source": {"file", "width", "height", "fps", "duration", "audio_gain_db"}, "wide": {"crop", "anchor", "fill"},
          "brand": {"fonts", "colours", "logo"}, "card_background": {"at", "crop"}, "denoise": {"keep"}, "grade": set(GRADE)}
 SPK_KEYS = {"role", "name", "zone", "face", "looks", "transcript_label"}

@@ -41,6 +41,7 @@ Only `format` and `source` are required. `coldopen ingest` writes `source` for y
 | `grade` | The colour grade. See below. | changes nothing |
 | `loudness` | Target loudness of the mix in LUFS. | `-14.0` |
 | `upscale` | `true` enlarges the source with the learned upscaler before framing; `false` uses plain enlargement (much faster). | `true` |
+| `upscale_cache` | `true` keeps every upscaled frame region in `work/upscaled`, which makes a second render about four times as fast and costs about 4 GB per shape for a minute and a half of video. `false` keeps nothing. `coldopen clean` deletes the cache. | `true` |
 | `denoise` | `{"keep": 0.03}`: background noise is removed from the voices, and this share of the untouched sound is mixed back so the voices do not sound processed. `null` switches noise reduction off. | `{"keep": 0.03}` |
 
 ### speakers

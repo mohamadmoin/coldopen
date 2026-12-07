@@ -87,6 +87,11 @@ def video(name, shape, draft=False, workers=4, say=print):
     if any(codes):
         logs = "\n".join(f"--- {tmp / f'seg{j:02d}.log'}\n" + (tmp / f"seg{j:02d}.log").read_text()[-1500:] for j, c in enumerate(codes) if c)
         raise Problem(f"A render worker failed:\n{logs}")
+    up = p.work / "upscaled"
+    if up.is_dir():
+        gb = sum(x.stat().st_size for x in up.iterdir()) / 1e9
+        say(f"the cache of upscaled frames now holds {gb:.1f} GB. It makes the next render about four times as fast; "
+            "`coldopen clean` deletes it, and \"upscale_cache\": false in project.json stops it being written.")
     say(f"picture rendered: {edl['frames']} frames, {edl['dur']:.2f} s, {len(files)} workers"
         + (" (draft: half size, no upscaling)" if draft else "" if p.upscale else " (upscaling is off in project.json)"))
 
@@ -107,3 +112,19 @@ def mux(name, shape, say=print):
              "-shortest", "-movflags", "+faststart", out)
     say(str(out))
     return out
+
+
+def clean(say=print):
+    """delete everything in work/ that is rebuilt on demand: upscaled frames, text pictures, rendered pieces, stills"""
+    import shutil
+    p = current()
+    freed = 0
+    targets = [p.work / "upscaled", p.work / "text"] + [d for c in p.work.glob("*") if c.is_dir() for d in c.glob("seg_*")] \
+        + [d for c in p.work.glob("*") if c.is_dir() for d in c.glob("stills_*")] + list(p.work.glob("*/premaster.wav"))
+    for t in targets:
+        if t.is_dir():
+            freed += sum(x.stat().st_size for x in t.rglob("*") if x.is_file()); shutil.rmtree(t)
+        elif t.is_file():
+            freed += t.stat().st_size; t.unlink()
+    say(f"freed {freed / 1e9:.2f} GB in {p.work}. The sound track, transcript and face positions were kept.")
+    return freed
