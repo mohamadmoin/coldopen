@@ -2,7 +2,8 @@
 
 Nothing in this list is stored in the repository. `coldopen setup` downloads the models and the font to a cache on
 your machine and checks each file against the SHA-256 below. Each has its own licence, which applies to your use of it.
-Licences were read from the upstream pages on 2026-12-07.
+The model and font licences were read from their upstream pages on 2026-12-07; the library licences are as their
+projects state them.
 
 ## Models
 

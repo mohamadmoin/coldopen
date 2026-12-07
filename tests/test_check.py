@@ -88,6 +88,19 @@ class Check(unittest.TestCase):
         errs, _ = errors(lambda c: (c.update(comment="free text", score_note="why this music"), c["items"][0].update(why="the hook")))
         self.assertEqual(errs, [])
 
+    def test_one_speaker_and_no_speaker_projects_fit_the_format(self):
+        """a lecture with one person, and footage with nobody to frame, need nothing the format lacks"""
+        one = {"format": 1, "source": dict(helpers.PROJECT["source"]), "direction": "ltr", "speakers": {"ann": {"zone": [0, 1280]}}}
+        cut = {"format": 1, "items": [{"id": "a", "src": [10.0, 14.0], "show": "ann"}, {"id": "b", "src": [20.0, 24.0], "show": "wide"}],
+               "captions": [{"s": 10.5, "e": 12.0, "text": "one clear line"}]}
+        p = Project(helpers.make(one, cut))
+        self.assertEqual(check_project(p)[0] + check_cut(p, "x")[0], [])
+        none = dict(one, speakers={})
+        cut = {"format": 1, "items": [{"id": "b", "src": [20.0, 24.0], "show": "wide"}]}
+        p = Project(helpers.make(none, cut))
+        self.assertEqual(check_project(p)[0] + check_cut(p, "x")[0], [])
+        self.assertEqual(p.wide(16 / 9)[0], (0.0, 0.0, 1280.0, 720.0))
+
     def test_warnings(self):
         _, warns = errors(lambda c: (c["items"][0].update(src=[10.0, 10.2]), c["captions"][0].update(s=10.0, e=10.2, text="x" * 60, hi=[])))
         self.assertTrue(any("reads as a flash" in w for w in warns), warns)
