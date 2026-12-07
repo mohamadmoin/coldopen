@@ -1605,3 +1605,49 @@ word removed before it at the owner's request is «دنیای». The drop word i
 **The owner's taste (theirs, not everyone's).**
 - No name strap; music lower rather than higher; complete silence over black; one view per thought; captions only
   in Persian; a faster version at all; no laugh insert in the end.
+
+---
+
+## Found while extracting the engine (2026-12-07)
+
+These came out of rebuilding the same cut with the generalised code and comparing it with the original files.
+
+**X.1 A shot could start with its first frame shown twice.**
+- Detail: the renderer read each shot's frames in sequence after seeking half a frame before the first one, with the seek time
+  rounded to a millisecond. ffmpeg fits decoded frames to a constant frame rate; when the rounding left the first frame a hair
+  more than half a frame after the seek point, it filled the first slot by repeating that frame. Every later frame of the shot
+  was then one frame (42 ms) late against the sound.
+- Measured: 14 of the 33 shots of our cut were affected. Single frames fetched by seeking (stills) were never affected, so
+  stills and video disagreed by one frame in those shots.
+- Fix: seek a quarter of a frame before the first frame, with microsecond precision, and pass frames through one for one
+  (`-fps_mode passthrough`). After the fix, 66 frames checked across all shots line up with the frame found by time.
+- How it was found: one sampled frame of the rebuilt vertical video matched the original at 28.6 dB instead of 41; sliding
+  one file by one frame brought it back to 42.
+
+**X.2 A first render and a re-render were not the same pixels.**
+- Detail: the old builder returned the freshly upscaled region the first time and the JPEG copy from its cache afterwards.
+  The two differ slightly (about 45 dB), so a render made partly from cache was a mix of both.
+- Fix: the freshly upscaled region goes through the same JPEG step before use, whether or not the cache is kept.
+
+**X.3 The upscale cache is large.**
+- Measured: about 4 GB per shape for a 96-second cut (one JPEG of about 1 MB for every region of every frame).
+  It filled the disk during a rebuild. With the cache, a re-render takes about a quarter of the time.
+- Now: the render reports the cache size, `coldopen clean` deletes it, and `"upscale_cache": false` renders without
+  keeping it (16:9 took 11 minutes and 9:16 took 15 minutes that way, on a machine that was also doing other work).
+
+**X.4 Finding burned-in graphics without being told where to look did not work.**
+- Tried: one brightness value per cell of a 32 by 18 grid, once a second, compared with how each cell usually looks; then
+  wide blocks of changed cells that stay for two seconds or more.
+- Measured: 14 of the 15 known banners found, with 141 false ranges (people moving, light changing in the windows).
+- What works: look at a still that shows the banner, box it, and ask when that rectangle differs from usual
+  (`coldopen region-changes`). Both boxes used in the original session reproduce all 15 ranges. A graphic that stays
+  longer than about a minute shows only where it starts, because "usual" is the median of the surrounding two minutes.
+
+**X.5 The checker finds the cut the owner already knew about.**
+- `coldopen check` warns when a sound cut falls where the level is above -30 dB. On our cut it gives seven warnings, and
+  the cut-in word of the long passage is one of them (-23 dB at the in point). A warning is a prompt to listen, not an error.
+
+**X.6 Recogniser check on the finished mix.**
+- Measured: 213 words heard; 91 % of the caption words found as written near their time. The misses are spelling variants
+  (digits, an English word for a Persian one, vowel marks), not lost words. In one soft phrase the recogniser hears a negation
+  that is not in the caption; the mix is sample-identical to the original builder's, so this was always so. For the owner's ear.

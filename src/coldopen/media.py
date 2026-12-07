@@ -9,11 +9,14 @@ SR = 48000
 
 
 # ---------------------------------------------------------------- picture
-def frames(a, b, fps=None, n=None):
-    """decode source frames for [a,b) as BGR arrays."""
+def frames(a, b, fps=None, n=None, exact=False):
+    """decode source frames for [a,b) as BGR arrays. With `exact`, the frames come out one for one as they are in the file;
+    without it ffmpeg fits them to a constant frame rate and may repeat the first one."""
     p = current()
-    cmd = [tools.ffmpeg(), "-hide_banner", "-loglevel", "error", "-ss", f"{a:.3f}", "-i", str(p.source)]
+    cmd = [tools.ffmpeg(), "-hide_banner", "-loglevel", "error", "-ss", f"{a:.6f}" if exact else f"{a:.3f}", "-i", str(p.source)]
     cmd += ["-t", f"{b - a:.3f}"] if n is None else ["-frames:v", str(n)]
+    if exact:
+        cmd += ["-fps_mode", "passthrough"]
     if fps:
         cmd += ["-vf", f"fps={fps}"]
     cmd += ["-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
@@ -28,8 +31,10 @@ def frames(a, b, fps=None, n=None):
 
 
 def frames_idx(n0, count):
-    """source frames number n0 .. n0+count-1 (frame k has timestamp k/fps)."""
-    return frames((n0 - 0.5) / current().fpsf, 0, n=count)
+    """source frames number n0 .. n0+count-1 (frame k has timestamp k/fps). The seek point lies a quarter of a frame before
+    frame n0, and the frames are passed through one for one: seeking half a frame before and letting ffmpeg fit the frames to a
+    constant rate repeated the first frame of about every second shot, which put the rest of that shot one frame late."""
+    return frames((n0 - 0.25) / current().fpsf, 0, n=count, exact=True)
 
 
 # ---------------------------------------------------------------- sound

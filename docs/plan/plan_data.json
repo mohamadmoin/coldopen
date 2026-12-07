@@ -1,8 +1,8 @@
 {
   "meta": {
     "initiative": "KIT",
-    "updated": "2026-12-07",
-    "status": "Sprint S1.1 in progress. You approved it in chat on 2026-12-07 and answered all eight decisions: name `coldopen`, new folder, public from the first push, MIT and CC BY 4.0, our episode as edit list and write-up only, talk videos in general, three transcription routes, no second-video trial.",
+    "updated": "2026-12-07, end of S1.1",
+    "status": "Sprint S1.1 is finished and pushed to `github.com/mohamadmoin/coldopen`. All eight gates are met, one with an explained difference; the report is `docs/plan/S1.1_report.md`. Waiting for you: read the edit-list reference, skim the know-how notes, and say whether to plan S2.1.",
     "summary": "Turn the teaser work into a repo other people can use on their own talk videos: an engine with one command per stage and nothing hard-coded to our episode, a playbook that explains every stage and its options, and skills that let a coding agent run the whole job with its owner. Sprint S1.1 writes down what made our result work, extracts the engine, and proves it still rebuilds our teaser from a clean checkout."
   },
   "principles": [
@@ -260,7 +260,17 @@
         "`coldopen check` passes our two edit lists and gives the expected message for each of 12 broken examples.",
         "The repo is on GitHub at `mohamadmoin/coldopen`, public, and the leak check passed before every push."
       ],
-      "review": "The sprint report with the numbers above, the edit-list reference page, the know-how notes, and the repo itself."
+      "review": "The sprint report with the numbers above, the edit-list reference page, the know-how notes, and the repo itself.",
+      "report": [
+        "Met: fresh clone, new environment, models and font downloaded and verified.",
+        "Met: no path of this Mac, no media, model or key in the package or the history.",
+        "Met: nothing from our example in the package; a unit test enforces it.",
+        "Met: know-how notes with 199 entries and 172 constants; about 60 marked 'reason not recorded'.",
+        "Met: 30 stills byte-identical, both mixes and six stems sample-identical to the old builder.",
+        "Met with one explained difference: the full rebuild matches the original files except one shot, which exposed and led to the fix of a repeated-first-frame defect.",
+        "Met: both edit lists pass `check`; 21 unit tests, one per rule.",
+        "Met: public on GitHub, leak check clean before every push."
+      ]
     },
     {
       "id": "S2.1",
@@ -268,7 +278,7 @@
       "name": "Make it general",
       "detail": false,
       "goal": "The engine works on a video that is nothing like ours: one speaker, English, different size and frame rate.",
-      "design": "Text in both directions with fonts and colours from the project file. Layouts for one speaker, two speakers, wide and no faces, in 16:9, 9:16 and 1:1. Overlays as optional typed elements. A `cuts` command and a `fit` helper that generalise our pause and bar-line work. One `verify` report. A synthetic example generated at test time (test pattern, generated speech-like audio, a click track with a known bar length), so tests need no licensed media. Unit tests and a GitHub Actions run on CPU.",
+      "design": "Text in both directions with fonts and colours from the project file. Layouts for one speaker, two speakers, wide and no faces, in 16:9, 9:16 and 1:1. Overlays as optional typed elements. A `cuts` command and a `fit` helper that generalise our pause and bar-line work. One `verify` report. A synthetic example generated at test time (test pattern, generated speech-like audio, a click track with a known bar length), so tests need no licensed media. Unit tests and a GitHub Actions run on CPU. Added from S1.1: the synthetic example must also catch a frame that is one position off (the defect found in S1.1), since unit tests cannot reach the render path today.",
       "gate": [
         "The synthetic English one-speaker project builds end to end in the automated run in under 5 minutes.",
         "Our teaser still passes the S1.1 parity checks.",
@@ -326,7 +336,9 @@
       "risks": "None.",
       "rollback": "Decisions can change until the first push.",
       "owner": "All of it.",
-      "deliver": "Recorded decisions."
+      "deliver": "Recorded decisions.",
+      "status": "done",
+      "result": "All eight decisions answered on the board on 2026-12-07: `coldopen`, new folder, public from the first push, MIT and CC BY 4.0, our episode as edit lists and write-up only, talk videos in general, three transcription routes, no second-video trial."
     },
     {
       "id": "KIT-2",
@@ -352,7 +364,9 @@
       "risks": "Large Python packages have stalled on this network before. If the fresh environment cannot be filled, the check runs in an environment that reuses the system packages, and the report says so.",
       "rollback": "Delete the new folder.",
       "owner": "Name and licence from KIT-1. The licence holder's name: I use your git name `mohamadmoin` unless you give another.",
-      "deliver": "The local repo; first commits."
+      "deliver": "The local repo; first commits.",
+      "status": "done",
+      "result": "Repo at `~/Documents/Github/coldopen` with package layout, MIT and CC BY licences, ignore rules, third-party notices and README. A fresh clone installs into a new environment (numpy 2.0.2, scipy 1.13.1, opencv-python 5.1, onnxruntime 1.19.2, imageio-ffmpeg 0.6.0). Model and font licences were read from their upstream pages; no media, model or key is tracked."
     },
     {
       "id": "KIT-3",
@@ -378,7 +392,9 @@
       "risks": "An upstream address disappears: `THIRD_PARTY.md` records how the file was produced so it can be rebuilt. Downloads stall on this network: resume plus checksum. I can test only this Mac; Linux, Windows and NVIDIA are written but marked untested.",
       "rollback": "Revert the commits. This project's `build/` is not touched.",
       "owner": "Nothing.",
-      "deliver": "`tools.py`, `models.py`, `doctor` and `setup` commands, tests."
+      "deliver": "`tools.py`, `models.py`, `doctor` and `setup` commands, tests.",
+      "status": "done",
+      "result": "`coldopen setup` from an empty cache downloaded the three models and the font and every checksum matched the files used so far; `doctor` all green. ffmpeg is found without the PATH, and a wrong path gives a clear error (two unit tests). Forced to the CPU, upscaling matches the Apple GPU to 60.7 dB PSNR (largest difference 2 of 255) and takes 1.7 s a region instead of 0.14 s. No path of this Mac is left in the package. Not tested: Linux, Windows, NVIDIA."
     },
     {
       "id": "KIT-4",
@@ -403,7 +419,9 @@
       "risks": "The format fits our episode too closely. Signal: the one-speaker English example in S2.1 needs a field that does not exist. Mitigation: that example is drafted on paper in this task, before the format is fixed.",
       "rollback": "Revert; the old edit lists in this project are kept unchanged.",
       "owner": "Read the reference page (about ten minutes).",
-      "deliver": "`docs/reference/edit-list.md`, `project.py`, `check` and `init` commands, converter, tests."
+      "deliver": "`docs/reference/edit-list.md`, `project.py`, `check` and `init` commands, converter, tests.",
+      "status": "done, reference page waiting for your read",
+      "result": "`project.json` and edit-list format 1, with `coldopen check`: 21 unit tests, one per rule, each expecting the sentence that explains the mistake. Our two edit lists converted and pass with 0 errors; the checker's 7 warnings are real (cuts that fall inside a sound, among them the one you already know). A one-speaker and a no-speaker project also fit the format (unit test). Reference: `docs/reference/edit-list.md`. Change from the card: there is no separate `init`; `ingest` creates `project.json`."
     },
     {
       "id": "KIT-9",
@@ -429,7 +447,9 @@
       "risks": "Something is missed because it was never written anywhere. Mitigation: KIT-5 may not remove a value that has no entry, so a gap shows up as a blocked move.",
       "rollback": "Delete the file.",
       "owner": "Skim the notes (about fifteen minutes) and tell me what is missing from your side of the work.",
-      "deliver": "`docs/notes/know-how.md`."
+      "deliver": "`docs/notes/know-how.md`.",
+      "status": "done, waiting for your skim",
+      "result": "`docs/notes/know-how.md`: 199 entries across the 17 stages, the two fitting scripts written as a method with every number marked as ours, an index of 172 constants, and a list of what is specific to our episode. About 60 constants are marked 'reason not recorded' rather than given an invented reason. Seven contradictions between sources are listed (for example the track's bar length in the research note, and noise-reduction strength 0.06 in one place and 0.03 in use)."
     },
     {
       "id": "KIT-5",
@@ -457,7 +477,9 @@
       "risks": "A hidden dependency on a removed helper: caught by the stills and mix checks. Rebuilding the upscale cache for the baseline takes a few minutes.",
       "rollback": "Revert the commits; the old builder is untouched and still works.",
       "owner": "Nothing.",
-      "deliver": "The package modules, commands, the hard-coded-value test."
+      "deliver": "The package modules, commands, the hard-coded-value test.",
+      "status": "done",
+      "result": "Package `src/coldopen` with one module per concern and one command per stage. 30 stills (12 per shape of the main cut, 3 per shape of the faster cut) are byte-identical to the old builder's, and both mixes and all six stems are sample-identical. Everything from our episode moved into `examples/medai/project.json` and the edit lists; a unit test fails if a path of this Mac, Persian text or the show's name appears in the package. Found on the way: the old builder used an uncompressed upscale the first time and the cached JPEG afterwards, so a first render and a re-render differed slightly (45 dB); the package always uses the cached form."
     },
     {
       "id": "KIT-6",
@@ -483,7 +505,9 @@
       "risks": "Whisper may not install on this network (it failed once). If so it ships marked untested and its check moves to the trial sprint, and the report says so.",
       "rollback": "Revert the commits.",
       "owner": "Your OK to spend a few cents of Soniox credit on the 60 s check. Without it I test Soniox against the stored result only.",
-      "deliver": "`ingest` and `transcribe` commands, provider modules, tests."
+      "deliver": "`ingest` and `transcribe` commands, provider modules, tests.",
+      "status": "done, with three changes",
+      "result": "`ingest` reproduces the sound track exactly (the mix built from it is sample-identical) and finds all 10 camera re-framings within 1 s. Change 1: automatic detection of burned-in graphics was tried and dropped (14 of 15 banners found, with 141 false ranges); `coldopen region-changes` watches one rectangle you point at and finds all 15. Change 2: subtitle import keeps exact times per line; word times inside a line are estimates (unit test). Change 3: Soniox was proven on the finished mix instead of a separate excerpt (213 words back; 91 % of caption words found as written, the rest are spelling variants such as digits). Local Whisper ran on a 60 s excerpt with the smallest model: word starts within 0.5 s of Soniox's for 99 %, but it heard 114 words where Soniox heard 150."
     },
     {
       "id": "KIT-7",
@@ -509,7 +533,9 @@
       "risks": "The render takes about 8 minutes per shape because the upscale cache was cleared. The word check uses a little Soniox credit (two mixes of about 96 s).",
       "rollback": "Nothing to undo; it only measures.",
       "owner": "Listen to the rebuilt file once, if you want a check by ear.",
-      "deliver": "`docs/plan/S1.1_report.md`, updated board."
+      "deliver": "`docs/plan/S1.1_report.md`, updated board.",
+      "status": "done, one difference explained",
+      "result": "Both shapes rebuilt from a fresh clone: 2298 frames, 95.85 s, -14.0 LUFS and peak -1.4 dBFS, the same as the original files. Of 24 frames sampled per shape, all but one match at 40 to 45 dB (a finished frame differs from its own still by about 36 dB, from grain and compression). The one frame at 28.6 dB exposed a defect the old builder also had: in 14 of 33 shots the first frame was shown twice, putting the rest of the shot one frame late. It is fixed and checked on 66 frames across all shots. Mix against the original file's sound: correlation 0.99999. Report: `docs/plan/S1.1_report.md`."
     },
     {
       "id": "KIT-8",
@@ -533,7 +559,9 @@
       "risks": "A pattern the script does not know. Mitigation: it also searches for the real key value and for every file type that could hold media, and I read each commit's file list before pushing.",
       "rollback": "A pushed commit can be removed from the branch, but copies may already exist; that is why the check comes first.",
       "owner": "Run one push command if the Mac has no stored sign-in.",
-      "deliver": "`scripts/leak_check.py`, the public repo."
+      "deliver": "`scripts/leak_check.py`, the public repo.",
+      "status": "done",
+      "result": "`scripts/leak_check.py` searches every tracked file and the whole history, including for the real values in your key file (never shown), and runs before every push; seven unit tests prove it fails on a planted key, secret value, private word, home path, media file and a secret removed in a later commit. Every push so far had a clean run first. Commits carry your GitHub no-reply address."
     }
   ],
   "decisions": [

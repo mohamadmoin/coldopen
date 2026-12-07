@@ -157,7 +157,7 @@ const needTag = v => /^required/.test(v) ? 'no' : /^recommended/.test(v) ? 'some
 function taskCard(t) {
   const det = el('details', 'task'); det.dataset.commentTarget = ''; det.id = t.id;
   det.appendChild(el('summary', '', '<span class="id">' + esc(t.id) + '</span><span class="tt">' + md(t.title) + '</span><span class="tag">' + esc(t.type) + '</span><span class="tag">' + esc(t.class) + '</span><span class="tag ' + (t.risk === 'low' ? 'yes' : 'some') + '">risk ' + esc(t.risk) + '</span>' + (t.status ? '<span class="tag yes">' + esc(t.status) + '</span>' : '')));
-  const rows = [['Why', t.why], ['Outcome', t.outcome], ['Scope', t.scope], ['How', t.how], ['Subtasks', t.subtasks], ['Accepted when', t.accept], ['Test plan', t.test], ['Fits the design', t.arch], ['Risks', t.risks], ['Way back', t.rollback], ['Needs from you', t.owner], ['Delivers', t.deliver], ['Depends on', t.dep]];
+  const rows = [['Result', t.result], ['Why', t.why], ['Outcome', t.outcome], ['Scope', t.scope], ['How', t.how], ['Subtasks', t.subtasks], ['Accepted when', t.accept], ['Test plan', t.test], ['Fits the design', t.arch], ['Risks', t.risks], ['Way back', t.rollback], ['Needs from you', t.owner], ['Delivers', t.deliver], ['Depends on', t.dep]];
   const dl = el('dl', 'card'); rows.forEach(([k, val]) => { if (val == null) return; dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', Array.isArray(val) ? '<ol>' + val.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>' : md(val))); });
   const body = add(el('div', 'body'), dl); body.appendChild(reviewBar(t.id, det)); det.appendChild(body);
   return det;
@@ -177,6 +177,7 @@ const views = {
     const v = el('section', 'view'), s = D.sprints.find(x => x.detail);
     v.appendChild(add(el('div', 'block'), el('h2', '', 'Next sprint'), el('p', 'lead', 'Open a task to read why, how and how it is checked. Approve tasks one by one, or the whole sprint with the buttons at the bottom. Nothing starts until you approve it.')));
     const d = sprintHead(s);
+    if (s.report) d.appendChild(el('div', '', '<span class="eyebrow">Report against the exit gate</span><ol class="gate">' + s.report.map(g => '<li>' + md(g) + '</li>').join('') + '</ol>'));
     D.tasks.forEach(t => d.appendChild(taskCard(t)));
     d.appendChild(el('p', 'muted', 'Approve the whole sprint:'));
     d.appendChild(reviewBar('sprint-' + s.id, d));
