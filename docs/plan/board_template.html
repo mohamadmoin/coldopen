@@ -1,0 +1,242 @@
+<title>Teaser Toolkit Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a cutting-room sheet, same system as the teaser board. One column, tabs across the top, the pipeline drawn as a numbered run of stages, cards only for things that can be approved. */
+:root{
+  --bg:#F5F7F4; --surface:#FFFFFF; --ink:#15201A; --muted:#5A6861; --line:#D7DED8;
+  --red:#C2313B; --red-soft:#F6DDDF; --green:#1E6A49; --green-soft:#DCEEE4; --amber:#A66A10; --amber-soft:#F6E8CC; --slate:#3E4F5C; --slate-soft:#DFE6EA;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1512; --surface:#171F1B; --ink:#E7EDE8; --muted:#9AA9A0; --line:#2B3731;
+  --red:#EC6B73; --red-soft:#3A1F22; --green:#62C99C; --green-soft:#17322A; --amber:#E2B254; --amber-soft:#3A2E14; --slate:#9DB3C2; --slate-soft:#22303A; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F1512; --surface:#171F1B; --ink:#E7EDE8; --muted:#9AA9A0; --line:#2B3731;
+  --red:#EC6B73; --red-soft:#3A1F22; --green:#62C99C; --green-soft:#17322A; --amber:#E2B254; --amber-soft:#3A2E14; --slate:#9DB3C2; --slate-soft:#22303A; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.wrap>*,.view>*,.block>*,main{min-width:0}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,4.4vw,38px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:700}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:70ch}
+code{font-family:var(--mono);font-size:.88em;background:var(--slate-soft);color:var(--slate);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.lead{font-size:16px;color:var(--muted)}
+header.top{display:flex;flex-direction:column;gap:10px}
+.verdict{border-left:4px solid var(--green);background:var(--green-soft);padding:12px 14px;border-radius:0 6px 6px 0}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-top:6px}
+nav.tabs a{font-family:var(--display);font-weight:600;font-size:15px;color:var(--muted);text-decoration:none;padding:8px 12px;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav.tabs a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--red)}
+nav.tabs a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+section.view{display:flex;flex-direction:column;gap:26px}
+.block{display:flex;flex-direction:column;gap:12px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 26px}
+.pairs>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+dl.facts{margin:0;display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:10px 18px}
+dl.facts dt{font-weight:600}
+dl.facts dd{margin:0;min-width:0}
+@media (max-width:560px){dl.facts{grid-template-columns:1fr;gap:2px 0}dl.facts dd{margin-bottom:10px}}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:1px 7px;border-radius:999px;white-space:nowrap;background:var(--slate-soft);color:var(--slate)}
+.tag.yes{background:var(--green-soft);color:var(--green)} .tag.no{background:var(--red-soft);color:var(--red)} .tag.some{background:var(--amber-soft);color:var(--amber)}
+/* pipeline: a numbered run of stages; the number column is the film's frame counter */
+.stages{display:flex;flex-direction:column}
+.stage{display:grid;grid-template-columns:34px minmax(150px,230px) 1fr 1fr;gap:6px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.stage>*{min-width:0}
+.stage .n{font-family:var(--display);font-weight:700;font-size:18px;color:var(--red);font-variant-numeric:tabular-nums}
+.stage .nm{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.stage .lab{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+.stage.head{border-top:0;padding-bottom:4px}
+.stage.head>*{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stage:not(.head) .lab{display:none}
+@media (max-width:760px){.stage{grid-template-columns:34px 1fr}.stage>.c{grid-column:2}.stage.head{display:none}.stage:not(.head) .lab{display:block}}
+/* review */
+.review{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;border-top:1px dashed var(--line)}
+button{font:inherit;font-size:13.5px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ok[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--surface)}
+button.ch[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:var(--surface)}
+button.q[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--surface)}
+button.cm{border-style:dashed}
+.ro button.sv{opacity:.55}
+.nocm button.cm{display:none}
+#note{font-size:13.5px;color:var(--muted);min-height:1.2em}
+/* plan */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.phase{border-top:3px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.phase.done{border-color:var(--green)} .phase.next{border-color:var(--red)}
+.sprint{display:flex;flex-direction:column;gap:10px;padding:16px 0;border-top:1px solid var(--line)}
+.bhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.gate{margin:4px 0 0;padding-left:20px;display:grid;gap:4px}
+details.task{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+details.task summary{cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;list-style:none}
+details.task summary::-webkit-details-marker{display:none}
+details.task summary .id{font-family:var(--mono);font-weight:500;color:var(--red)}
+details.task summary .tt{font-weight:600;flex:1 1 240px;min-width:0}
+details.task .body{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+dl.card{margin:0;display:grid;grid-template-columns:104px 1fr;gap:8px 14px}
+dl.card dt{font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+dl.card dd{margin:0;min-width:0}
+dl.card ol{margin:0;padding-left:18px;display:grid;gap:4px}
+@media (max-width:560px){dl.card{grid-template-columns:1fr;gap:2px}dl.card dd{margin-bottom:8px}}
+.dec{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.dec .opts{display:flex;flex-wrap:wrap;gap:8px}
+.dec .opts button{text-align:left}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow" id="eyebrow"></span>
+    <h1>Teaser toolkit: plan for the shared repo</h1>
+    <p class="lead" id="summary"></p>
+    <p class="verdict" id="status"></p>
+    <div id="note" role="status"></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+const D = /*__PLAN__*/null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const add = (p, ...kids) => { kids.forEach(k => k && p.appendChild(k)); return p; };
+
+/* ---------- review plumbing ---------- */
+let db = null, cm = null, reviews = {}, decisions = {};
+const note = t => { document.getElementById('note').textContent = t; };
+function reviewBar(id, card) {
+  const bar = el('div', 'review'); bar.dataset.review = id;
+  [['ok','approved','Approve'],['ch','changes','Request changes'],['q','question','I have a question']].forEach(([c, st, label]) => {
+    const b = el('button', 'sv ' + c, label); b.type = 'button'; b.dataset.state = st; b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => save('reviews', id, { state: (reviews[id]?.state === st ? '' : st) });
+    bar.appendChild(b);
+  });
+  const c = el('button', 'cm', 'Comment'); c.type = 'button';
+  c.onclick = async () => { try { await cm?.openComposer({ element: card }); } catch (e) {} };
+  bar.appendChild(c);
+  return bar;
+}
+async function save(coll, id, data) {
+  if (!db) { note('Your choice could not be saved here. Tell me in chat instead.'); return; }
+  try { await db.doc(coll + '/' + id).set({ ...data, at: new Date().toISOString() }); note('Saved.'); }
+  catch (e) { note('Could not save (' + (e?.code || 'error') + '). Tell me in chat instead.'); }
+}
+function paint() {
+  document.querySelectorAll('[data-review]').forEach(bar => {
+    const st = reviews[bar.dataset.review]?.state || '';
+    bar.querySelectorAll('button.sv').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === st)));
+  });
+  document.querySelectorAll('[data-decision]').forEach(box => {
+    const ch = decisions[box.dataset.decision]?.choice;
+    box.querySelectorAll('button.sv').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.choice === ch)));
+  });
+}
+(async () => {
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  try { cm = await window.claude?.use?.('comments'); } catch (e) { cm = null; }
+  if (!cm) document.body.classList.add('nocm');
+  if (!db) { document.body.classList.add('ro'); return; }
+  db.collection('reviews').onSnapshot(s => { reviews = {}; s.docs.forEach(d => reviews[d.id] = d.data() || {}); paint(); }, () => {});
+  db.collection('decisions').onSnapshot(s => { decisions = {}; s.docs.forEach(d => decisions[d.id] = d.data() || {}); paint(); }, () => {});
+})();
+
+/* ---------- views ---------- */
+const needTag = v => /^required/.test(v) ? 'no' : /^recommended/.test(v) ? 'some' : 'yes';
+function taskCard(t) {
+  const det = el('details', 'task'); det.dataset.commentTarget = ''; det.id = t.id;
+  det.appendChild(el('summary', '', '<span class="id">' + esc(t.id) + '</span><span class="tt">' + md(t.title) + '</span><span class="tag">' + esc(t.type) + '</span><span class="tag">' + esc(t.class) + '</span><span class="tag ' + (t.risk === 'low' ? 'yes' : 'some') + '">risk ' + esc(t.risk) + '</span>' + (t.status ? '<span class="tag yes">' + esc(t.status) + '</span>' : '')));
+  const rows = [['Why', t.why], ['Outcome', t.outcome], ['Scope', t.scope], ['How', t.how], ['Subtasks', t.subtasks], ['Accepted when', t.accept], ['Test plan', t.test], ['Fits the design', t.arch], ['Risks', t.risks], ['Way back', t.rollback], ['Needs from you', t.owner], ['Delivers', t.deliver], ['Depends on', t.dep]];
+  const dl = el('dl', 'card'); rows.forEach(([k, val]) => { if (val == null) return; dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', Array.isArray(val) ? '<ol>' + val.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>' : md(val))); });
+  const body = add(el('div', 'body'), dl); body.appendChild(reviewBar(t.id, det)); det.appendChild(body);
+  return det;
+}
+function sprintHead(s) {
+  const d = el('div', 'sprint'); d.dataset.commentTarget = ''; d.id = 'sprint-' + s.id.replace('.', '-');
+  d.appendChild(el('div', 'bhead', '<span class="mono" style="color:var(--red)">' + esc(s.id) + '</span><h3>' + esc(s.name) + '</h3><span class="tag ' + (s.detail ? 'no">next' : '">later') + '</span><span class="mono muted">' + esc(s.phase) + '</span>'));
+  d.appendChild(el('p', '', md(s.goal)));
+  if (s.why) d.appendChild(el('p', 'muted', md(s.why)));
+  if (s.design) d.appendChild(el('p', '', md(s.design)));
+  d.appendChild(el('div', '', '<span class="eyebrow">Exit gate</span><ol class="gate">' + s.gate.map(g => '<li>' + md(g) + '</li>').join('') + '</ol>'));
+  if (s.review) d.appendChild(el('p', 'muted', 'What you review at the end: ' + md(s.review)));
+  return d;
+}
+const views = {
+  sprint() {
+    const v = el('section', 'view'), s = D.sprints.find(x => x.detail);
+    v.appendChild(add(el('div', 'block'), el('h2', '', 'Next sprint'), el('p', 'lead', 'Open a task to read why, how and how it is checked. Approve tasks one by one, or the whole sprint with the buttons at the bottom. Nothing starts until you approve it.')));
+    const d = sprintHead(s);
+    D.tasks.forEach(t => d.appendChild(taskCard(t)));
+    d.appendChild(el('p', 'muted', 'Approve the whole sprint:'));
+    d.appendChild(reviewBar('sprint-' + s.id, d));
+    v.appendChild(d);
+    return v;
+  },
+  roadmap() {
+    const v = el('section', 'view');
+    const ph = el('div', 'phases'); D.phases.forEach(x => ph.appendChild(el('div', 'phase ' + x.state, '<span class="mono muted">' + esc(x.id) + ' · ' + esc(x.state) + '</span><h3>' + esc(x.name) + '</h3><p class="muted">' + md(x.note) + '</p>')));
+    v.appendChild(add(el('div', 'block'), el('h2', '', 'Four phases'), el('p', 'lead', 'Each phase ends when its outcome can be measured. Only the next sprint is planned down to tasks; the others are detailed when the one before them ends.'), ph));
+    const sb = add(el('div', 'block'), el('h2', '', 'Sprints'));
+    D.sprints.forEach(s => sb.appendChild(sprintHead(s)));
+    v.appendChild(sb);
+    return v;
+  },
+  map() {
+    const v = el('section', 'view'), a = D.architecture;
+    const b0 = add(el('div', 'block'), el('h2', '', 'Every stage of the work, and what the repo will hold for it'), el('p', 'lead', 'This is everything we did on the teaser, in order. For each stage: whether a user needs it, what already exists from our work, what has to change to serve other videos, and the sprint that does it.'));
+    const st = el('div', 'stages');
+    st.appendChild(el('div', 'stage head', '<span></span><span>Stage</span><span class="c">We have</span><span class="c">The repo needs</span>'));
+    D.map.forEach(r => st.appendChild(el('div', 'stage', '<span class="n">' + esc(r[0]) + '</span><div class="nm"><strong>' + esc(r[1]) + '</strong><span class="tag ' + needTag(r[2]) + '">' + esc(r[2]) + '</span><span class="mono muted">' + esc(r[5]) + '</span></div><div class="c"><span class="lab">We have</span>' + md(r[3]) + '</div><div class="c"><span class="lab">The repo needs</span>' + md(r[4]) + '</div>')));
+    b0.appendChild(st);
+    const b1 = add(el('div', 'block'), el('h2', '', 'Three layers'));
+    const dl = el('dl', 'facts'); a.layers.forEach(([k, val]) => { dl.appendChild(el('dt', '', esc(k))); dl.appendChild(el('dd', '', md(val))); }); b1.appendChild(dl);
+    b1.appendChild(el('p', '', md(a.project)));
+    const b2 = add(el('div', 'block'), el('h2', '', 'How this compares with established designs'));
+    const dl2 = el('dl', 'facts'); a.compare.forEach(([k, val]) => { dl2.appendChild(el('dt', '', esc(k))); dl2.appendChild(el('dd', '', md(val))); }); b2.appendChild(dl2);
+    return add(v, b0, b1, b2);
+  },
+  decisions() {
+    const v = el('section', 'view');
+    v.appendChild(add(el('div', 'block'), el('h2', '', 'Eight things only you can decide'), el('p', 'lead', 'Pick an option, or leave a comment on the card. If you skip one, I use the recommended option.')));
+    D.decisions.forEach(d => {
+      const box = el('div', 'dec'); box.dataset.commentTarget = ''; box.dataset.decision = d.id; box.id = d.id;
+      box.appendChild(el('div', 'bhead', '<span class="mono" style="color:var(--red)">' + esc(d.id) + '</span><h3>' + esc(d.q) + '</h3>'));
+      box.appendChild(el('p', 'muted', md(d.note)));
+      const o = el('div', 'opts'); d.opts.forEach(x => { const b = el('button', 'sv', esc(x)); b.type = 'button'; b.dataset.choice = x; b.setAttribute('aria-pressed', 'false'); b.onclick = () => save('decisions', d.id, { choice: (decisions[d.id]?.choice === x ? '' : x) }); o.appendChild(b); });
+      const c = el('button', 'cm', 'Comment'); c.type = 'button'; c.onclick = async () => { try { await cm?.openComposer({ element: box }); } catch (e) {} }; o.appendChild(c);
+      box.appendChild(o); v.appendChild(box);
+    });
+    return v;
+  },
+  rules() {
+    const v = el('section', 'view');
+    const b = add(el('div', 'block'), el('h2', '', 'Rules this work keeps'), el('p', 'lead', 'They hold for every sprint. A task that would break one is stopped and brought back to you.'));
+    const pr = el('div', 'pairs'); D.principles.forEach(([k, val]) => pr.appendChild(el('div', '', '<h3>' + esc(k) + '</h3><p>' + md(val) + '</p>'))); b.appendChild(pr);
+    const b2 = add(el('div', 'block'), el('h2', '', 'How the review works'));
+    b2.appendChild(el('p', '', 'I build only approved tasks. After each task its card shows a status with the evidence. At the end of the sprint I report against the exit gate and propose the next sprint in the same detail. If a finding changes the plan, I stop and bring the changed cards back here.'));
+    return add(v, b, b2);
+  }
+};
+const TABS = [['sprint', 'Next sprint'], ['map', 'Workflow'], ['roadmap', 'Roadmap'], ['decisions', 'Decisions'], ['rules', 'Rules']];
+function show() {
+  const h = (location.hash || '').slice(1), name = views[h] ? h : 'sprint';
+  const nav = document.getElementById('tabs'); nav.innerHTML = '';
+  TABS.forEach(([k, label]) => { const a = el('a', '', label); a.href = '#' + k; a.setAttribute('aria-current', String(k === name)); nav.appendChild(a); });
+  const main = document.getElementById('main'); main.innerHTML = ''; main.appendChild(views[name]()); paint();
+}
+document.getElementById('eyebrow').textContent = 'Initiative ' + D.meta.initiative + ' · updated ' + D.meta.updated;
+document.getElementById('summary').innerHTML = md(D.meta.summary);
+document.getElementById('status').innerHTML = md(D.meta.status);
+window.addEventListener('hashchange', show); show();
+</script>

@@ -1,0 +1,133 @@
+{
+  "format": 1,
+  "source": {
+    "file": "episode.mp4",
+    "width": 1280,
+    "height": 720,
+    "fps": [
+      24000,
+      1001
+    ],
+    "duration": 3519.89,
+    "audio_gain_db": -4.0
+  },
+  "languages": [
+    "fa",
+    "en"
+  ],
+  "direction": "rtl",
+  "speakers": {
+    "g": {
+      "role": "guest",
+      "zone": [
+        0,
+        620
+      ],
+      "face": [
+        320.0,
+        290.0,
+        88.0
+      ],
+      "looks": "right",
+      "transcript_label": 2
+    },
+    "h": {
+      "role": "host",
+      "zone": [
+        620,
+        1280
+      ],
+      "face": [
+        850.0,
+        320.0,
+        72.0
+      ],
+      "looks": "left",
+      "transcript_label": 1
+    }
+  },
+  "two_up": {
+    "16x9": [
+      "g",
+      "h"
+    ],
+    "9x16": [
+      "h",
+      "g"
+    ]
+  },
+  "wide": {
+    "crop": [
+      30.0,
+      50.0,
+      1180.0,
+      663.75
+    ],
+    "anchor": [
+      0.5,
+      0.45
+    ],
+    "fill": [
+      437.0,
+      0.0,
+      405.0,
+      720.0
+    ]
+  },
+  "keep_clear": [
+    {
+      "from": 549.0,
+      "to": 557.0,
+      "max_y": 566,
+      "note": "a banner is burned into the bottom of the picture here"
+    },
+    {
+      "from": 3365.0,
+      "to": 3517.0,
+      "max_y": 584,
+      "note": "closing banner"
+    }
+  ],
+  "room_tone": [
+    2460.0,
+    2463.1
+  ],
+  "card_background": {
+    "at": 3297.0,
+    "crop": [
+      620,
+      60,
+      640,
+      500
+    ],
+    "note": "the plant wall behind the host, blurred, as the backdrop of the text cards"
+  },
+  "brand": {
+    "logo": "logo.jpg"
+  },
+  "grade": {
+    "highlight_knee": 0.74,
+    "highlight_amount": 0.9,
+    "saturation": 1.08,
+    "gains": [
+      0.975,
+      0.975,
+      1.0
+    ],
+    "contrast": 1.09,
+    "pivot": 0.42,
+    "lift": 0.012,
+    "warm_saturation": 0.05,
+    "warm_gains": [
+      -0.05,
+      0.0,
+      0.035
+    ],
+    "note": "this footage has a slight green cast and hot highlights; gains are blue, green, red"
+  },
+  "loudness": -14.0,
+  "upscale": true,
+  "denoise": {
+    "keep": 0.03
+  }
+}

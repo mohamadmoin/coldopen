@@ -1,0 +1,617 @@
+{
+  "meta": {
+    "initiative": "KIT",
+    "updated": "2026-12-07",
+    "status": "Sprint S1.1 in progress. You approved it in chat on 2026-12-07 and answered all eight decisions: name `coldopen`, new folder, public from the first push, MIT and CC BY 4.0, our episode as edit list and write-up only, talk videos in general, three transcription routes, no second-video trial.",
+    "summary": "Turn the teaser work into a repo other people can use on their own talk videos: an engine with one command per stage and nothing hard-coded to our episode, a playbook that explains every stage and its options, and skills that let a coding agent run the whole job with its owner. Sprint S1.1 writes down what made our result work, extracts the engine, and proves it still rebuilds our teaser from a clean checkout."
+  },
+  "principles": [
+    [
+      "Only what is ours to share",
+      "No episode video or audio, no music, no channel logo and no frames of people go into the repo. Models and fonts are downloaded by each user under their own licences, with checksums."
+    ],
+    [
+      "Nothing from our example in the code",
+      "The code holds no path, text, speaker, timing or other value that belongs to our episode or this Mac; those live in a user's project file and edit list. Ordinary defaults (output size, loudness target, a fallback font) are fine in code. An automated search enforces the first part."
+    ],
+    [
+      "No detail gets lost",
+      "When a hard-coded value or a one-off script is removed from the code, what it did, the value we used, why, and what failed before it are written into the know-how notes first. Those notes feed the playbook and the skills."
+    ],
+    [
+      "Checked for leaks before every push",
+      "The repo is public from the first push. Before each push a script searches every tracked file and the whole history for keys, tokens, passwords, private paths and media, including the actual value of the transcription key on this Mac, which is compared without being shown."
+    ],
+    [
+      "Keys stay out",
+      "API keys are read from the environment or a file outside the repo and are never printed. Audio leaves the machine only in the two commands that transcribe, and they say so before sending."
+    ],
+    [
+      "Every stage is optional and replaceable",
+      "A user who dislikes our music editing, or has no faces to crop, skips that stage. A skipped stage is named in the build report, never silently dropped."
+    ],
+    [
+      "The agent cannot hear or watch",
+      "Every stage has a machine check (levels, word recognition, still frames) and names the one thing a person must judge by ear or eye."
+    ],
+    [
+      "Taste belongs to the owner",
+      "The playbook gives options, what we tried and what was rejected. It does not claim one right answer."
+    ],
+    [
+      "This project stays untouched",
+      "The teaser project keeps working as it is until the new repo reproduces its result."
+    ],
+    [
+      "Say what was tested",
+      "First release is tested on a Mac with Apple Silicon, in Persian and English. Everything else is marked untested until someone runs it."
+    ]
+  ],
+  "architecture": {
+    "layers": [
+      [
+        "Engine",
+        "A Python package with one command per stage. Each command reads the project file and the edit list, writes caches to `work/` and deliverables to `out/`. Stages do not call each other, so any of them can be skipped or swapped."
+      ],
+      [
+        "Playbook",
+        "One page per stage: what it is for, when to skip it, the options, how to judge the result, and what went wrong for us. Plus the principles (what a teaser has to do, music under speech) with their sources."
+      ],
+      [
+        "Agent layer",
+        "Skills for a coding agent, one per group of stages, and an `AGENTS.md` that gives the order, the points where the owner must decide, and the rule to verify by measurement. Written so Claude Code uses them directly and other agents can read them as plain files."
+      ]
+    ],
+    "project": "A user's teaser is a folder outside the repo: `project.json` (the source, the speakers, language, fonts, colours, texts), `edit/<cut>.edl.json` (one cut: shots, captions, overlays, music cues), `work/` and `out/`. The toolkit is installed, not copied.",
+    "compare": [
+      [
+        "Edit list as the source of truth",
+        "Same idea as OpenTimelineIO. We keep our own small JSON because it also carries captions, music sync points and the reason for each choice, which an agent and an owner both read. An OpenTimelineIO export is a possible later addition, not in this plan."
+      ],
+      [
+        "Choosing by words, cutting by sound",
+        "Same principle as transcript-based editors: pick lines in the transcript, then set the exact cut from the audio level, because word times from recognition are off by up to half a second."
+      ],
+      [
+        "Own compositor on numpy and ffmpeg",
+        "Kept instead of adopting a video framework, because it already does right-to-left text, face-based framing and parallel rendering, and has no heavy dependency."
+      ]
+    ]
+  },
+  "map": [
+    [
+      "1",
+      "Set up and check the machine",
+      "required",
+      "Nothing. Three files point at this Mac's ffmpeg (`build/tzplan.py:8`, `build/tztext.py:7`, `build/asr_check.py:5`); models are expected in `work/models/` with no way to get them.",
+      "`doctor` and `setup` commands: find ffmpeg, download models and font with checksums, pick Apple GPU, NVIDIA or CPU.",
+      "S1.1"
+    ],
+    [
+      "2",
+      "Read the source video",
+      "required",
+      "Done by hand with throwaway scripts (now in the Trash). Source size is fixed at 1280×720 in `build/tzplan.py:10`, frame rate at 23.976 in `build/v2.py:661`.",
+      "One `ingest` command: size, frame rate, length, audio track, shot changes, burned-in graphics, contact sheet.",
+      "S1.1"
+    ],
+    [
+      "3",
+      "Transcribe",
+      "required, or import",
+      "Soniox call in `build/asr_check.py`, language fixed to Persian and English at line 22.",
+      "Three providers behind one format: Soniox, local Whisper, import of existing subtitles.",
+      "S1.1"
+    ],
+    [
+      "4",
+      "Understand the episode and find the story",
+      "required, judgement",
+      "Done in conversation: the candidate lines, the craft notes and the lessons from version 1.",
+      "Playbook page and skill: how to read a transcript for hooks, the shapes a teaser can take, modesty when the subject is the maker, what to ask the owner.",
+      "S3.1"
+    ],
+    [
+      "5",
+      "Offer concepts and let the owner choose",
+      "recommended",
+      "The first board with four concepts.",
+      "A concept-sheet template; the skill tells the agent to offer two to four and wait.",
+      "S3.1"
+    ],
+    [
+      "6",
+      "Write the edit list",
+      "required",
+      "`edit/T2.edl.json` and `build/tzplan.py`. Assumes one guest `G` and one host `H`.",
+      "Project file plus edit-list format version 1, speakers by name, a `check` command that explains mistakes.",
+      "S1.1"
+    ],
+    [
+      "7",
+      "Set exact cut points",
+      "required",
+      "`build/tzaudio.py` (level, pauses, quietest point), `build/tighten.py`.",
+      "Kept. A `cuts` command proposes in and out points for a range of words.",
+      "S2.1"
+    ],
+    [
+      "8",
+      "Frame the picture",
+      "required",
+      "`build/v2.py` panels, crops and compositor; face tracking with YuNet.",
+      "Layouts for one speaker, two speakers, wide and no faces, in 16:9, 9:16 and 1:1; keep-clear zones for burned-in graphics.",
+      "S2.1"
+    ],
+    [
+      "9",
+      "Improve picture quality",
+      "optional",
+      "`build/tzsr.py` (Real-ESRGAN, Apple GPU only), colour grade in `build/v2.py:161`.",
+      "Runs on Apple GPU, NVIDIA or CPU; can be switched off; grade presets.",
+      "S1.1, S2.1"
+    ],
+    [
+      "10",
+      "Put text on screen",
+      "optional, each element",
+      "Captions with highlighted words, option list, big numbers, cards, logo (`build/v2.py:262`, `build/tztext.py`). Persian, Vazirmatn and positions are in code (`build/v2.py:304-337`).",
+      "Left-to-right and right-to-left, fonts and colours from the project file, each element a typed overlay that can be left out.",
+      "S2.1"
+    ],
+    [
+      "11",
+      "Clean and level the voices",
+      "optional",
+      "Dialogue assembly and levelling (`build/v2.py:522`), DeepFilterNet3 (`build/tzdenoise.py`), clarity dips.",
+      "Kept. Strength is a setting; a before-and-after file for the owner's ear.",
+      "S1.1"
+    ],
+    [
+      "12",
+      "Choose and read the music",
+      "optional",
+      "`build/music_map.py`, `music_grid.py`, `music_spec.py`; the research note.",
+      "Kept. Playbook page on choosing music under speech, with a licence table. No music ships in the repo.",
+      "S1.1, S3.1"
+    ],
+    [
+      "13",
+      "Cut the music to the story",
+      "optional",
+      "`build/tzcue.py` (bars, sync, endings, levels). `passage_fit.py` and `fast_fit.py` are one-offs for our episode.",
+      "Cue editor kept. The two one-off scripts are not shipped: their method (size the pauses so story points land on bar lines; pick a speed that keeps phrases a whole number of bars) is written into the know-how notes, then rebuilt as a general `fit` helper.",
+      "S1.1, S2.1"
+    ],
+    [
+      "14",
+      "Mix and master",
+      "required with sound",
+      "Limiter, −14 LUFS, stems, cue sheet with the music credit.",
+      "Kept; loudness target becomes a setting.",
+      "S1.1"
+    ],
+    [
+      "15",
+      "Check without ears or eyes",
+      "required",
+      "`build/asr_check.py`, stills and strips, spectrogram.",
+      "One `verify` report: words heard against words expected, loudness, peaks, a sheet of stills.",
+      "S2.1"
+    ],
+    [
+      "16",
+      "Render and make versions",
+      "required",
+      "Parallel segments, mux, the faster version.",
+      "Kept; shapes and speed from the edit list.",
+      "S1.1"
+    ],
+    [
+      "17",
+      "Review with the owner and iterate",
+      "required, judgement",
+      "Our record: version 1 rejected, four soundtracks rejected, what finally worked.",
+      "Playbook page of lessons; skill on what to show and how to ask.",
+      "S3.1"
+    ]
+  ],
+  "phases": [
+    {
+      "id": "PH-1",
+      "name": "A repo that works",
+      "state": "next",
+      "note": "Engine extracted and portable. A clean checkout plus our source file gives the same teaser."
+    },
+    {
+      "id": "PH-2",
+      "name": "General",
+      "state": "later",
+      "note": "Other languages, speaker counts and shapes, proven on a synthetic example that needs no licensed media."
+    },
+    {
+      "id": "PH-3",
+      "name": "Teachable",
+      "state": "later",
+      "note": "Playbook and agent skills. A fresh agent with only the repo reaches a rendered draft."
+    },
+    {
+      "id": "PH-4",
+      "name": "Released",
+      "state": "later",
+      "note": "Final checks and version 0.1. No second-video trial, by your decision."
+    }
+  ],
+  "sprints": [
+    {
+      "id": "S1.1",
+      "phase": "PH-1",
+      "name": "Extract the engine and prove it",
+      "detail": true,
+      "goal": "A private repo that installs on a clean machine, fetches its own models, and rebuilds our opening highlight and Instagram teaser from the source file.",
+      "why": "Everything else (general layouts, docs, skills) describes this engine. If extraction changes the result, we want to know before anything is built on it.",
+      "gate": [
+        "A fresh clone installs and `coldopen doctor` is all green after `coldopen setup`, starting from an empty model cache.",
+        "No absolute path of this Mac in the package; no video, audio, image, model or key in the git history.",
+        "An automated search finds nothing from our example in the package: no path of this Mac, no Persian text from the episode, no speaker letters or names, no show name.",
+        "The know-how notes have a section for each of the 17 stages, and every setting that used to be a number in the code is explained there.",
+        "Stills at 16 times (8 per shape) are pixel-equal to the current builder's, and the rebuilt mix matches the current one (correlation at least 0.9999, loudness within 0.1 LU).",
+        "A full rebuild of both shapes from the clean checkout has the same length and frame count as the files in `out/`, peaks at or under −1 dBTP, and the recogniser hears the same words on the checked lines.",
+        "`coldopen check` passes our two edit lists and gives the expected message for each of 12 broken examples.",
+        "The repo is on GitHub at `mohamadmoin/coldopen`, public, and the leak check passed before every push."
+      ],
+      "review": "The sprint report with the numbers above, the edit-list reference page, the know-how notes, and the repo itself."
+    },
+    {
+      "id": "S2.1",
+      "phase": "PH-2",
+      "name": "Make it general",
+      "detail": false,
+      "goal": "The engine works on a video that is nothing like ours: one speaker, English, different size and frame rate.",
+      "design": "Text in both directions with fonts and colours from the project file. Layouts for one speaker, two speakers, wide and no faces, in 16:9, 9:16 and 1:1. Overlays as optional typed elements. A `cuts` command and a `fit` helper that generalise our pause and bar-line work. One `verify` report. A synthetic example generated at test time (test pattern, generated speech-like audio, a click track with a known bar length), so tests need no licensed media. Unit tests and a GitHub Actions run on CPU.",
+      "gate": [
+        "The synthetic English one-speaker project builds end to end in the automated run in under 5 minutes.",
+        "Our teaser still passes the S1.1 parity checks.",
+        "A sheet of stills showing every text element in Persian and in English, which you approve.",
+        "At least 40 unit tests, all green."
+      ]
+    },
+    {
+      "id": "S3.1",
+      "phase": "PH-3",
+      "name": "Playbook and agent skills",
+      "detail": false,
+      "goal": "Someone who was not in our sessions, or their agent, can do the whole job from the repo.",
+      "design": "One playbook page for each of the 17 stages on the Workflow tab. Principles pages with sources (what a teaser has to do; music and sound under speech; consent, quoting in context, music licences and credit). The case study of our episode: version 1 to version 2, the five soundtracks and why four failed. Seven skills (director, story selection, edit list and cuts, picture and text, voice, music and sound, checking without ears), an `AGENTS.md`, and starter prompts.",
+      "gate": [
+        "Every command shown in the docs runs as written against the synthetic example (checked automatically).",
+        "Every stage of the map has a page and is covered by a skill.",
+        "A fresh agent given only the repo and the synthetic example reaches a rendered draft without help; what it stumbled on is listed and fixed.",
+        "You have read the README and the director skill and approved them."
+      ]
+    },
+    {
+      "id": "S4.1",
+      "phase": "PH-4",
+      "name": "Release",
+      "detail": false,
+      "goal": "A public version 0.1 that says plainly what was and was not tested.",
+      "design": "No trial on a second real video (your decision OD-8), so the proof of generality is the synthetic example and the fresh-agent run in S3.1. Final licence and third-party check, a 'tested on' section in the README (one real episode in Persian, one synthetic example in English, one Mac), tag 0.1, release notes.",
+      "gate": [
+        "Third-party notices complete; leak check clean on the whole history.",
+        "The README states what was tested and what was not.",
+        "Version 0.1 tagged with release notes."
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "KIT-1",
+      "title": "Answer the open decisions",
+      "type": "owner action",
+      "class": "trivial",
+      "risk": "low",
+      "dep": "none",
+      "why": "The name, home, licence and example content shape the skeleton and cannot be changed cheaply after a public push.",
+      "outcome": "Decisions OD-1 to OD-8 recorded on this board or in chat.",
+      "scope": "In: the eight decisions. Out: any building.",
+      "how": "Use the Decisions tab, or reply in chat. A skipped decision takes the recommended option.",
+      "subtasks": [
+        "Choose the repo name (OD-1).",
+        "Answer OD-2 to OD-8 or accept the recommendations."
+      ],
+      "accept": "Every decision has a choice or an explicit 'use the recommendation'.",
+      "test": "None needed.",
+      "arch": "Sets the name and boundaries of the whole repo.",
+      "risks": "None.",
+      "rollback": "Decisions can change until the first push.",
+      "owner": "All of it.",
+      "deliver": "Recorded decisions."
+    },
+    {
+      "id": "KIT-2",
+      "title": "Create the repo skeleton",
+      "type": "infra",
+      "class": "standard",
+      "risk": "low",
+      "dep": "KIT-1",
+      "why": "The project is not under version control, and it holds things that must never be committed: an 855 MB episode, a CC BY music track, the channel's logo.",
+      "outcome": "A local git repo with the package layout, licence, ignore rules, third-party notices, a short README and this plan's source. Nothing pushed.",
+      "scope": "In: `pyproject.toml` (Python 3.9 or newer; numpy, scipy, opencv-python, onnxruntime, imageio-ffmpeg), `src/coldopen/`, `docs/`, `skills/`, `examples/`, `tests/`, `.gitignore`, `LICENSE`, `THIRD_PARTY.md`, `README.md`, `docs/plan/`. Out: any engine code, any push.",
+      "how": "New folder beside this project (OD-2). `.gitignore` blocks `work/`, `out/`, video, audio, image, model and font files and `.env*`. `THIRD_PARTY.md` lists each model, font and library with its licence and the page it comes from; the download addresses are recovered from the session record or the upstream page, none written from memory.",
+      "subtasks": [
+        "Create the folder and `git init` on branch `main`. Verify: `git status` is clean after the first commit.",
+        "Write `pyproject.toml` and an empty package with a `coldopen` command. Verify: install into a fresh virtual environment and `coldopen --help` prints.",
+        "Write `.gitignore`. Verify: drop a dummy `.mp4`, `.wav`, `.onnx`, `.png` and `.env` into the tree; `git status --porcelain` lists none of them.",
+        "Write `LICENSE` and `THIRD_PARTY.md`. Verify: each entry's licence is read from its upstream page and the page address is recorded.",
+        "Move the plan source into `docs/plan/`. Verify: the board builds from the new place."
+      ],
+      "accept": "A fresh clone installs; `git ls-files` contains no media, model or key; nothing has been pushed.",
+      "test": "Predicted effect: none on this project folder. The five checks above are the whole test.",
+      "arch": "Lays out the three layers (engine in `src/`, playbook in `docs/`, agent layer in `skills/`).",
+      "risks": "Large Python packages have stalled on this network before. If the fresh environment cannot be filled, the check runs in an environment that reuses the system packages, and the report says so.",
+      "rollback": "Delete the new folder.",
+      "owner": "Name and licence from KIT-1. The licence holder's name: I use your git name `mohamadmoin` unless you give another.",
+      "deliver": "The local repo; first commits."
+    },
+    {
+      "id": "KIT-3",
+      "title": "Make the engine portable: tools, models, paths",
+      "type": "infra",
+      "class": "standard",
+      "risk": "medium",
+      "dep": "KIT-2",
+      "why": "Three files hard-code this Mac's ffmpeg (`build/tzplan.py:8`, `build/tztext.py:7`, `build/asr_check.py:5`). The models are read from `work/models/` with no way to obtain them (`build/tzsr.py:8`, `build/tzdenoise.py:7`, `build/tzplan.py:104`). Upscaling asks only for the Apple GPU. The font folder is fixed (`build/tztext.py:8`).",
+      "outcome": "`coldopen doctor` says what is present and what is missing. `coldopen setup` downloads the three models and the font with checksums. The engine finds ffmpeg itself and runs upscaling and noise reduction on an Apple GPU, an NVIDIA card or the CPU.",
+      "scope": "In: tool discovery, model table and download, provider choice, removal of absolute paths. Out: any change to what the stages compute.",
+      "how": "ffmpeg: the `COLDOPEN_FFMPEG` variable, then `ffmpeg` on the PATH if it has libass, then the binary bundled with imageio-ffmpeg; otherwise an error that says what to install. Models: a table of name, address, SHA-256, licence and size; download with resume into `~/.cache/coldopen/`; verify the hash. Provider order: Apple GPU, NVIDIA, CPU, each only if the runtime reports it; the chosen one is printed. Rule: if an optional model is missing, the stage that needs it reports 'skipped' and the rest of the build still runs.",
+      "subtasks": [
+        "Recover the download address of each model and the font, and compute the SHA-256 of the local files. Verify: download each again to a temporary folder; hashes equal.",
+        "Write ffmpeg discovery. Verify: with the PATH emptied it finds the bundled binary; with the variable set to a wrong path it gives the clear error.",
+        "Write the model table and `setup`. Verify: empty cache, run `setup`, `doctor` is green; corrupt one file, `doctor` flags it.",
+        "Write provider choice. Verify: forced to CPU, one 640×360 region upscales to within 40 dB PSNR of the Apple GPU result, and 10 s of cleaned speech correlates at 0.999 or better with the current output.",
+        "Remove absolute paths. Verify: a search for `/Users/` in `src/` finds nothing."
+      ],
+      "accept": "On this Mac with an empty cache: `setup` then `doctor` green; no `/Users/` in the package; the forced-CPU checks pass.",
+      "test": "Predicted effect on this Mac: none (same models, same provider). Touches every stage that uses ffmpeg or a model. Unit tests for discovery, then one still and 10 s of audio per provider. If the Apple GPU path differs by more than rounding, stop and debug before KIT-7.",
+      "arch": "Puts machine facts in one place (tools and models) instead of in each stage.",
+      "risks": "An upstream address disappears: `THIRD_PARTY.md` records how the file was produced so it can be rebuilt. Downloads stall on this network: resume plus checksum. I can test only this Mac; Linux, Windows and NVIDIA are written but marked untested.",
+      "rollback": "Revert the commits. This project's `build/` is not touched.",
+      "owner": "Nothing.",
+      "deliver": "`tools.py`, `models.py`, `doctor` and `setup` commands, tests."
+    },
+    {
+      "id": "KIT-4",
+      "title": "Define the project file and edit-list format, version 1",
+      "type": "feature",
+      "class": "serious",
+      "risk": "medium",
+      "dep": "KIT-2",
+      "why": "This format is the contract every stage, every doc and every skill depends on. Today the edit list mixes facts about the episode with the cut, assumes exactly one guest and one host (`build/v2.py:72-92`, `:265`), and the Persian texts, the font and the positions live in code (`build/v2.py:304-337`).",
+      "outcome": "`project.json` describes the source and the show once. `edit/<cut>.edl.json` describes one cut. `coldopen check` validates both and explains each mistake in plain words. A reference page lists every field.",
+      "scope": "In: the two formats, loader, validator, converter for our two edit lists, `init` command, reference page. Out: new layout or text features (S2.1); the format only makes room for them.",
+      "how": "`project.json`: source path; size, frame rate and length (filled by ingest); languages and text direction; speakers by id with name and role; brand (fonts, colours, logo); texts (show name, call to action); keep-clear zones for burned-in graphics (replaces the per-shot `maxbottom`); loudness target. Edit list: `items` (id, beat, source in and out, who is shown: one speaker, several, `wide` or `black`, zoom, gain, fades), `captions`, `overlays` (typed: list, number, card), `score`, `clarity`, `speed`, and a `format` number. Only `items` is required. Errors that stop: range outside the file, in after out, unknown speaker, caption outside every shot, sync point naming a missing shot, missing music file, unknown field (catches typos). Warnings: shot under 0.4 s, caption line over 42 characters, a cut where the level is above −30 dB.",
+      "subtasks": [
+        "Write the reference page with every field, its default and an example. Verify: every field used by our two edit lists appears in it.",
+        "Write the loader and validator. Verify: one unit test per rule, 12 rules.",
+        "Write the converter from our current edit lists. Verify: both converted files pass with no errors, and the counts and times of shots, captions and cues equal the originals.",
+        "Write `init`, which creates `project.json` from the ingest facts. Verify on our source: 1280×720, 24000/1001 frames per second, 3519.9 s."
+      ],
+      "accept": "Both converted edit lists pass; 12 broken examples each give the expected message; you have read the reference page.",
+      "test": "Predicted effect: none on rendered output (same values, new home). Unit tests per rule, then the round trip on our two real edit lists. Escalate to a full stills comparison if any time or count differs.",
+      "arch": "The single contract between the three layers. Versioned, so S2.1 can extend it without breaking projects.",
+      "risks": "The format fits our episode too closely. Signal: the one-speaker English example in S2.1 needs a field that does not exist. Mitigation: that example is drafted on paper in this task, before the format is fixed.",
+      "rollback": "Revert; the old edit lists in this project are kept unchanged.",
+      "owner": "Read the reference page (about ten minutes).",
+      "deliver": "`docs/reference/edit-list.md`, `project.py`, `check` and `init` commands, converter, tests."
+    },
+    {
+      "id": "KIT-9",
+      "title": "Write down what made it work, before the code is generalised",
+      "type": "docs",
+      "class": "standard",
+      "risk": "low",
+      "dep": "KIT-2",
+      "why": "The details that made the result good are scattered: numbers and comments in `build/`, the reasons inside the edit list (`why` and `*_note` fields), three memory notes, the research note, and the session record. Examples: pauses sized to 0.165 s so the theme lands on a bar line; the music giving up 11 dB between 300 Hz and 6.5 kHz under two soft words; cut points taken from the sound level because word times are off by up to half a second; one fixed-size model session per region size, four times faster; tempo detection locking onto the wrong grid. Once the code is general these become bare settings and the reasons disappear.",
+      "outcome": "`docs/notes/know-how.md`: one section per stage of the Workflow tab. Each entry gives the detail, the value we used, why, how we found it, and what failed before it. It is working material, not polished prose; the playbook and the skills in S3.1 are written from it.",
+      "scope": "In: harvesting and writing the notes; the method of the two one-off scripts as steps and formulas. Out: the polished playbook pages and the skills (S3.1); any code.",
+      "how": "Four sources, in this order: the code (every constant, threshold and comment in `build/`), the edit lists (reasons recorded with the cues and clarity ranges), the written notes (memory, research, the old board's report), and the session record (the rejected versions and the reasons you gave). Your feedback is paraphrased, not quoted. Nothing private goes in: no key locations, no server names.",
+      "subtasks": [
+        "Harvest the code: list every constant and threshold with its reason. Verify: each number that KIT-5 will move out of the code has an entry.",
+        "Harvest the edit lists and written notes. Verify: every `why` and `*_note` field and every memory entry is either in the notes or marked as specific to our episode only.",
+        "Harvest the session record: version 1, the four rejected soundtracks, the fifth that worked, the speed work, the voice clean-up. Verify: each has what was tried, why it failed or worked, and the lesson.",
+        "Write the method of `passage_fit.py` and `fast_fit.py` as steps and formulas. Verify: every step and number in the two scripts appears in the text.",
+        "Read through for anything private. Verify: a search for key, token, server names and file paths outside the repo finds nothing."
+      ],
+      "accept": "Each of the 17 stages has a section with entries or the words 'nothing special'; every later setting default traces to an entry; you have skimmed it.",
+      "test": "Predicted effect: none on any output. The checks are the cross-references above (code numbers to entries, script steps to text).",
+      "arch": "The raw material of the playbook layer, captured while the original code still exists to check it against.",
+      "risks": "Something is missed because it was never written anywhere. Mitigation: KIT-5 may not remove a value that has no entry, so a gap shows up as a blocked move.",
+      "rollback": "Delete the file.",
+      "owner": "Skim the notes (about fifteen minutes) and tell me what is missing from your side of the work.",
+      "deliver": "`docs/notes/know-how.md`."
+    },
+    {
+      "id": "KIT-5",
+      "title": "Move the engine into the package, one command per stage",
+      "type": "refactor",
+      "class": "serious",
+      "risk": "medium",
+      "dep": "KIT-3, KIT-4, KIT-9",
+      "why": "`build/v2.py` is one 731-line file that mixes framing, text, sound and rendering. It carries rejected paths (`audio()` at line 370, the first version's `camera()` at `build/tzplan.py:146`, most of `build/tzmusic.py`) and two scripts that only fit our episode (`passage_fit.py`, `fast_fit.py`).",
+      "outcome": "Modules by concern (timeline, audio access, framing, text, upscaling, voice, music, mix, render, checks) with commands `stills`, `strip`, `sound`, `video`, `mux`, `music-map`, `music-spec`, `asr-check`. Same pictures and same sound as today.",
+      "scope": "In: moving code, removing unused code, moving every value that belongs to our episode into the project file or edit list. Out: any new behaviour; any change to this project's `build/`.",
+      "how": "A move that preserves behaviour: split by concern without editing logic, then remove what our two cuts do not use (listed in the commit message), then replace the `G` and `H` constants, the Persian strings, the font names and the fixed positions with values read from the project file. The two one-off scripts are not copied into the repo; they stay in this project, and their method is in the know-how notes (KIT-9). Rule: a value is removed from the code only after its entry exists in the notes. A baseline is made first from the current builder: 16 stills and one mix.",
+      "subtasks": [
+        "Make the baseline with the current builder: 8 stills per shape and the mix. Verify: files exist and the mix matches the audio of the current final video.",
+        "Split `v2.py` by concern. Verify: the 16 stills are pixel-equal to the baseline.",
+        "Remove unused code. Verify: our two cuts still build; a search finds no public function without a caller.",
+        "Move episode values to the project file and edit list. Verify: stills still pixel-equal.",
+        "Add the automated search for values from our example as a test. Verify: it fails on a planted path of this Mac, a Persian string and the show name, and passes on the package.",
+        "Move the sound stage. Verify: correlation with the baseline mix at least 0.9999 and peak difference under 0.01 dB.",
+        "Wire the commands. Verify: each prints its usage with `--help`."
+      ],
+      "accept": "Pixel-equal stills at 16 times and an equivalent mix, before any full render; the search for example values passes.",
+      "test": "Predicted effect: none. Touches every stage. Stills and mix are the cheap decisive test; the full render is KIT-7. Any pixel difference stops the task until explained.",
+      "arch": "Creates the stage boundaries the playbook and skills are organised around.",
+      "risks": "A hidden dependency on a removed helper: caught by the stills and mix checks. Rebuilding the upscale cache for the baseline takes a few minutes.",
+      "rollback": "Revert the commits; the old builder is untouched and still works.",
+      "owner": "Nothing.",
+      "deliver": "The package modules, commands, the hard-coded-value test."
+    },
+    {
+      "id": "KIT-6",
+      "title": "Add the ingest and transcribe commands",
+      "type": "feature",
+      "class": "standard",
+      "risk": "medium",
+      "dep": "KIT-4",
+      "why": "A new user starts here, and these steps were done by hand with throwaway scripts that are now in the Trash. The language hints are fixed in `build/asr_check.py:22`.",
+      "outcome": "`coldopen ingest <video>` fills the project file and writes the audio track, a list of shot changes, the time ranges with burned-in graphics and a contact sheet. `coldopen transcribe` writes word timings with speakers and a readable transcript, from Soniox, local Whisper or an existing subtitle file.",
+      "scope": "In: the two commands, three providers behind one format. Out: story analysis (that is the agent's work, S3.1).",
+      "how": "Provider by flag. Default: import if a subtitle file is given; else Soniox if a key is present; else Whisper if installed; else a message that explains the three options. The key comes from the environment or a file outside the repo and is never printed or logged. Before any upload the command prints what will be sent and to which service.",
+      "subtasks": [
+        "Recover the scratch scripts from the Trash folder or the session record. Verify: the list of recovered pieces is in the commit message.",
+        "Write `ingest`. Verify on our episode: length and frame rate correct; the 10 camera re-zooms and 15 banner ranges found earlier are reproduced within 1 s.",
+        "Write the provider interface and Soniox. Verify: transcribe a 60 s excerpt again; word times within 0.1 s of the stored ones.",
+        "Write subtitle import (SRT, VTT, JSON). Verify: export our stored words to SRT and import them back; same words and times.",
+        "Write the Whisper provider as an optional install. Verify: on a 60 s excerpt with the smallest model, the output has the right shape and the times are within 0.5 s of Soniox's."
+      ],
+      "accept": "From the source file alone, the two commands produce a project file and word timings that the rest of the engine accepts.",
+      "test": "Predicted effect: none on the existing cut (it keeps its stored transcript). A 60 s excerpt is enough to prove each provider; the full episode is not transcribed again.",
+      "arch": "Completes the front of the pipeline so the engine starts from a video, not from our prepared files.",
+      "risks": "Whisper may not install on this network (it failed once). If so it ships marked untested and its check moves to the trial sprint, and the report says so.",
+      "rollback": "Revert the commits.",
+      "owner": "Your OK to spend a few cents of Soniox credit on the 60 s check. Without it I test Soniox against the stored result only.",
+      "deliver": "`ingest` and `transcribe` commands, provider modules, tests."
+    },
+    {
+      "id": "KIT-7",
+      "title": "Parity gate: rebuild our teaser from a clean checkout",
+      "type": "measurement",
+      "class": "serious",
+      "risk": "low",
+      "dep": "KIT-5, KIT-6",
+      "why": "Proof that the extraction lost nothing, and the baseline every later change is measured against.",
+      "outcome": "A report with numbers: the new repo, cloned fresh, rebuilds both shapes of our cut and matches the files in `out/`.",
+      "scope": "In: full build of the main cut in both shapes; sound and stills for the faster cut. Out: any fix beyond what parity needs (found problems become tasks).",
+      "how": "Clone into a temporary folder, install, `setup`, create a project folder with our source and the converted edit lists, run `sound`, `video 16x9`, `video 9x16`, `mux`. Compare with `out/T2_16x9.mp4` and `out/T2_9x16.mp4`: length, frame count, loudness, true peak, 24 evenly spaced frames per shape, and the recogniser's words on the mix. The encoder's own noise floor is measured first by encoding the same frames twice, so the frame threshold is not a guess.",
+      "subtasks": [
+        "Measure the encoder noise floor. Verify: a PSNR figure for two encodes of identical frames, recorded in the report.",
+        "Run the full build from the clean clone. Verify: both files play and have the same length and frame count as the current ones.",
+        "Compare frames and sound. Verify: every sampled frame within 2 dB of the noise floor; loudness within 0.1 LU; peak at or under −1 dBTP.",
+        "Run the word check on the new mix. Verify: the same words as the current mix on the lines we tracked, including the soft ones.",
+        "Write the report and update this board."
+      ],
+      "accept": "All four comparisons pass, or each difference is explained and you accept it.",
+      "test": "This task is the test. If a comparison fails, the difference is traced to a module with the stills from KIT-5 before anything is changed.",
+      "arch": "Establishes the regression check that S2.1 must keep green.",
+      "risks": "The render takes about 8 minutes per shape because the upscale cache was cleared. The word check uses a little Soniox credit (two mixes of about 96 s).",
+      "rollback": "Nothing to undo; it only measures.",
+      "owner": "Listen to the rebuilt file once, if you want a check by ear.",
+      "deliver": "`docs/plan/S1.1_report.md`, updated board."
+    },
+    {
+      "id": "KIT-8",
+      "title": "Push to GitHub, public, with a leak check before every push",
+      "type": "infra",
+      "class": "standard",
+      "risk": "low",
+      "dep": "KIT-2",
+      "why": "You created `https://github.com/mohamadmoin/coldopen.git` and chose public from the first push, so anything pushed is visible to everyone at once and cannot be fully taken back.",
+      "outcome": "The public repo holds the sprint's commits, and each push was preceded by a clean leak check.",
+      "scope": "In: the leak-check script, the pushes. Out: release tagging (S4.1).",
+      "how": "`scripts/leak_check.py` searches every tracked file and every commit for: key, token, secret and password assignments; long random strings; private paths and host names of yours; e-mail addresses; media, model and font files. It also reads the real transcription key from its file on this Mac into memory and searches the history for that exact value, without printing it. Any hit stops the push. The first push happens after the skeleton and know-how notes; later pushes after each finished task. If this Mac has no stored GitHub sign-in the push fails harmlessly and I give you the one command to run.",
+      "subtasks": [
+        "Write the leak check. Verify: it fails on a planted fake key, a planted private path and a planted `.mp4`, and passes on the clean tree.",
+        "Run it before each push. Verify: its output is quoted in the sprint report.",
+        "Push `main`. Verify: `git ls-remote` shows the same commit as the local `main`."
+      ],
+      "accept": "Remote `main` equals local `main`; every push has a clean leak-check run recorded.",
+      "test": "The planted-secret checks prove the script can fail; the clean run proves the tree is clean.",
+      "arch": "No change to the design.",
+      "risks": "A pattern the script does not know. Mitigation: it also searches for the real key value and for every file type that could hold media, and I read each commit's file list before pushing.",
+      "rollback": "A pushed commit can be removed from the branch, but copies may already exist; that is why the check comes first.",
+      "owner": "Run one push command if the Mac has no stored sign-in.",
+      "deliver": "`scripts/leak_check.py`, the public repo."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "OD-1",
+      "q": "What should the repo be called?",
+      "opts": [
+        "coldopen (recommended)",
+        "podcast-teaser-kit",
+        "teasercut"
+      ],
+      "note": "A cold open is the montage that plays before an episode starts, which is what we built; the name is short and works as a command. `podcast-teaser-kit` says plainly what it is and is easier to find by search. `teasercut` sits between the two. Another name: leave a comment."
+    },
+    {
+      "id": "OD-2",
+      "q": "Where does the repo live on your Mac?",
+      "opts": [
+        "New folder beside this project (recommended)",
+        "Convert this folder in place"
+      ],
+      "note": "A new folder keeps this project working as the first test case and keeps its media away from git. Converting in place is one folder fewer but puts 1.9 GB of media next to the code, protected only by ignore rules."
+    },
+    {
+      "id": "OD-3",
+      "q": "When does it become public?",
+      "opts": [
+        "Private now, public after the trial sprint (recommended)",
+        "Public from the first push"
+      ],
+      "note": "The first sprint only reproduces our case; the docs and skills that make it useful to others come later."
+    },
+    {
+      "id": "OD-4",
+      "q": "Which licence?",
+      "opts": [
+        "MIT for code, CC BY 4.0 for docs (recommended)",
+        "Apache-2.0 for code, CC BY 4.0 for docs",
+        "MIT for everything"
+      ],
+      "note": "MIT is the simplest for others to reuse. Apache-2.0 adds a patent clause and more text. CC BY on the docs asks for credit when the playbook is reused."
+    },
+    {
+      "id": "OD-5",
+      "q": "How much of our own episode goes in as the worked example?",
+      "opts": [
+        "Edit list, cue sheet and write-up; no video, audio, logo or frames (recommended)",
+        "Also a few frames (needs the host's permission)",
+        "Nothing from our episode; synthetic example only"
+      ],
+      "note": "This is example data, not code: the code itself carries nothing from our episode either way. The edit list contains short quoted lines from a public episode, yours and the host's. The write-up is the most useful part for others: what was rejected and why."
+    },
+    {
+      "id": "OD-6",
+      "q": "How wide is the scope?",
+      "opts": [
+        "Talk videos in general, podcast teaser as the lead example (recommended)",
+        "Podcasts only"
+      ],
+      "note": "The engine does not care whether the talk is a podcast, an interview, a lecture or a panel, as long as the speakers are visible in the frame. Multi-camera sources with one file per camera are out of scope for the first release either way."
+    },
+    {
+      "id": "OD-7",
+      "q": "Which ways to transcribe?",
+      "opts": [
+        "Soniox, local Whisper, and import of existing subtitles (recommended)",
+        "Soniox and import only"
+      ],
+      "note": "Soniox was excellent on conversational Persian but needs a paid key. Whisper is free and local but could not be installed on this network once, so it may ship marked untested."
+    },
+    {
+      "id": "OD-8",
+      "q": "Which second video for the trial in the last sprint?",
+      "opts": [
+        "I give you one I have the rights to (recommended)",
+        "Find a Creative Commons interview",
+        "No trial on a second video"
+      ],
+      "note": "Not needed until S4.1. A different language or a single speaker would test the most."
+    }
+  ]
+}
