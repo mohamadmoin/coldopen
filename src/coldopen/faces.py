@@ -30,14 +30,18 @@ def faces(img):
 
 
 def face_track(edl, cache):
-    """median face position of every speaker in every shot, sampled three times a second; kept in a file per cut"""
+    """median face position of every speaker in every shot, sampled three times a second. Kept in a file per cut; a shot is
+    looked at again only when it is new or its source range has changed."""
     cache = Path(cache)
-    if cache.exists():
-        return json.loads(cache.read_text())
     p = current()
-    out = {}
+    old = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+    kept, changed = {}, False
     for it in edl["items"]:
         if it["type"] != "clip":
+            continue
+        e = old.get(it["id"])
+        if isinstance(e, dict) and e.get("src") == list(it["src"]) and set(e.get("faces", {})) == set(p.speakers):
+            kept[it["id"]] = e
             continue
         seen = {who: [] for who in p.speakers}
         if p.speakers:
@@ -45,7 +49,9 @@ def face_track(edl, cache):
                 for who, c in faces(fr).items():
                     seen[who].append(c)
         med = lambda a: [float(np.median([v[i] for v in a])) for i in range(3)] if a else None
-        out[it["id"]] = {who: med(a) for who, a in seen.items()}
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(out, indent=1))
-    return out
+        kept[it["id"]] = {"src": list(it["src"]), "faces": {who: med(a) for who, a in seen.items()}}
+        changed = True
+    if changed or set(kept) != set(old):
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(kept, indent=1), encoding="utf-8")
+    return {k: v["faces"] for k, v in kept.items()}

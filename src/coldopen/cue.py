@@ -15,11 +15,12 @@ SR = 48000
 
 
 def load(path):
-    sr, d = wavfile.read(current().root / path)
+    from .media import read_wav
+    sr, d = read_wav(current().root / path)
     if sr != SR or d.ndim != 2:
         raise Problem(f"The music file {path} must be a 48 kHz stereo WAV (it is {sr} Hz, {'stereo' if d.ndim == 2 else 'mono'}). "
-                      "Convert it, for example: ffmpeg -i track.mp3 -ar 48000 -ac 2 track.wav")
-    return d.astype(np.float32) / 32768.0
+                      f"Convert it with `coldopen music-wav <your file>`.")
+    return d
 
 
 def impulse(rt60, seed=7):

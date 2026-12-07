@@ -164,7 +164,7 @@ function taskCard(t) {
 }
 function sprintHead(s) {
   const d = el('div', 'sprint'); d.dataset.commentTarget = ''; d.id = 'sprint-' + s.id.replace('.', '-');
-  d.appendChild(el('div', 'bhead', '<span class="mono" style="color:var(--red)">' + esc(s.id) + '</span><h3>' + esc(s.name) + '</h3><span class="tag ' + (s.detail ? 'no">next' : '">later') + '</span><span class="mono muted">' + esc(s.phase) + '</span>'));
+  d.appendChild(el('div', 'bhead', '<span class="mono" style="color:var(--red)">' + esc(s.id) + '</span><h3>' + esc(s.name) + '</h3><span class="tag ' + (s.state === 'done' ? 'yes">done' : s.detail ? 'no">now' : '">later') + '</span><span class="mono muted">' + esc(s.phase) + '</span>'));
   d.appendChild(el('p', '', md(s.goal)));
   if (s.why) d.appendChild(el('p', 'muted', md(s.why)));
   if (s.design) d.appendChild(el('p', '', md(s.design)));
@@ -174,14 +174,25 @@ function sprintHead(s) {
 }
 const views = {
   sprint() {
-    const v = el('section', 'view'), s = D.sprints.find(x => x.detail);
-    v.appendChild(add(el('div', 'block'), el('h2', '', 'Next sprint'), el('p', 'lead', 'Open a task to read why, how and how it is checked. Approve tasks one by one, or the whole sprint with the buttons at the bottom. Nothing starts until you approve it.')));
+    const v = el('section', 'view'), s = D.sprints.find(x => x.detail && x.state !== 'done') || D.sprints.find(x => x.detail);
+    v.appendChild(add(el('div', 'block'), el('h2', '', 'Current sprint'), el('p', 'lead', 'Open a task to read why, how and how it is checked. Approve tasks one by one, or the whole sprint with the buttons at the bottom. Nothing starts until you approve it.')));
     const d = sprintHead(s);
     if (s.report) d.appendChild(el('div', '', '<span class="eyebrow">Report against the exit gate</span><ol class="gate">' + s.report.map(g => '<li>' + md(g) + '</li>').join('') + '</ol>'));
-    D.tasks.forEach(t => d.appendChild(taskCard(t)));
+    D.tasks.filter(t => t.sprint === s.id).forEach(t => d.appendChild(taskCard(t)));
     d.appendChild(el('p', 'muted', 'Approve the whole sprint:'));
     d.appendChild(reviewBar('sprint-' + s.id, d));
     v.appendChild(d);
+    return v;
+  },
+  finished() {
+    const v = el('section', 'view');
+    v.appendChild(add(el('div', 'block'), el('h2', '', 'Finished sprints'), el('p', 'lead', 'Each task card opens to its result and the evidence.')));
+    D.sprints.filter(x => x.state === 'done').forEach(s => {
+      const d = sprintHead(s);
+      if (s.report) d.appendChild(el('div', '', '<span class="eyebrow">Report against the exit gate</span><ol class="gate">' + s.report.map(g => '<li>' + md(g) + '</li>').join('') + '</ol>'));
+      D.tasks.filter(t => t.sprint === s.id).forEach(t => d.appendChild(taskCard(t)));
+      v.appendChild(d);
+    });
     return v;
   },
   roadmap() {
@@ -229,7 +240,7 @@ const views = {
     return add(v, b, b2);
   }
 };
-const TABS = [['sprint', 'Next sprint'], ['map', 'Workflow'], ['roadmap', 'Roadmap'], ['decisions', 'Decisions'], ['rules', 'Rules']];
+const TABS = [['sprint', 'Current sprint'], ['finished', 'Finished'], ['map', 'Workflow'], ['roadmap', 'Roadmap'], ['decisions', 'Decisions'], ['rules', 'Rules']];
 function show() {
   const h = (location.hash || '').slice(1), name = views[h] ? h : 'sprint';
   const nav = document.getElementById('tabs'); nav.innerHTML = '';

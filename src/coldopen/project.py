@@ -1,5 +1,5 @@
 """A user's project: `project.json` (the source and the show, written once) and `edit/<cut>.edl.json` (one cut).
-Loading computes the timeline; `check` explains mistakes in plain words. The format is described in docs/reference/edit-list.md."""
+Loading computes the timeline; `check` explains mistakes in plain words. The format is described in src/coldopen/agent/skills/coldopen-edit/format-reference.md."""
 import difflib, json
 from pathlib import Path
 
@@ -45,7 +45,7 @@ class Project:
         self.root = Path(root).expanduser().resolve()
         self.file = self.root / "project.json"
         if not self.file.is_file():
-            raise Problem(f"There is no project.json in {self.root}. Make one with `coldopen init <video>` or point -C at a project folder.")
+            raise Problem(f"There is no project.json in {self.root}. Make one with `coldopen ingest <video>`, or point -C at a project folder.")
         try:
             self.data = d = json.loads(self.file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
@@ -246,6 +246,10 @@ def check_project(p):
             errs.append(f"project.json, keep_clear {k}: needs 'from' < 'to' (source seconds) and 'max_y' between 1 and {p.SH}.")
     if p.room_tone and not (len(p.room_tone) == 2 and 1.0 <= p.room_tone[1] - p.room_tone[0] and p.room_tone[1] <= p.duration):
         errs.append("project.json: room_tone must be [start, end] in source seconds, at least 1 s long, where nobody speaks.")
+    cb = p.card_background
+    if cb and not ({"at", "crop"} <= set(cb) and len(cb["crop"]) == 4 and 0 <= cb["at"] <= p.duration and cb["crop"][0] >= 0 and cb["crop"][1] >= 0
+                   and cb["crop"][2] > 0 and cb["crop"][3] > 0 and cb["crop"][0] + cb["crop"][2] <= p.SW and cb["crop"][1] + cb["crop"][3] <= p.SH):
+        errs.append(f"project.json: card_background needs 'at' (a source second) and 'crop' [x, y, width, height] inside the {p.SW}x{p.SH} frame.")
     if p.logo and not p.logo.is_file():
         errs.append(f"project.json: the logo '{d['brand']['logo']}' is not in the project folder.")
     if p.fonts_dir and not p.fonts_dir.is_dir():
@@ -285,6 +289,8 @@ def check_cut(p, name, level_at=None):
             if "src" in it or "show" in it:
                 errs.append(f"{w}: an item is either a black pause ('black') or a shot ('src' and 'show'), not both.")
             cards = it.get("card")
+            if isinstance(cards, dict) and set(cards) != set(SHAPES):
+                errs.append(f"{w}: a 'card' that differs by shape must name every shape ({', '.join(SHAPES)}).")
             for c in (cards.values() if isinstance(cards, dict) else [cards] if cards else []):
                 if c not in CARDS:
                     errs.append(f"{w}: card '{c}' is not known. Use one of: {', '.join(CARDS)}.")
@@ -323,6 +329,24 @@ def check_cut(p, name, level_at=None):
                 touching = any(abs(o["src"][1 if edge == "in" else 0] - t) < 1e-6 for o in items if "src" in o and o is not it)
                 if not touching and level_at(t) > -30:
                     warns.append(f"{w}: the {edge} point at {t} falls inside a sound ({level_at(t):.0f} dB). Move it into the nearest pause, or check it by ear.")
+    for n, it in enumerate(clips):          # shots whose ranges touch share one piece of sound, which takes its settings from its ends
+        prev = clips[n - 1] if n and abs(clips[n - 1]["src"][1] - it["src"][0]) < 1e-6 and items.index(clips[n - 1]) == items.index(it) - 1 else None
+        nxt = clips[n + 1] if n + 1 < len(clips) and abs(it["src"][1] - clips[n + 1]["src"][0]) < 1e-6 and items.index(clips[n + 1]) == items.index(it) + 1 else None
+        w = f"{W}, item {it.get('id')}"
+        if prev is not None:
+            for k in ("fadein", "gain_db"):
+                if k in it:
+                    warns.append(f"{w}: '{k}' is ignored here, because this shot continues the sound of '{prev.get('id')}'. Put it on the first shot of the run.")
+            if it.get("beat") != prev.get("beat"):
+                warns.append(f"{w}: 'beat' differs from '{prev.get('id')}', but the two share one piece of sound and are levelled as the beat of the first.")
+        if nxt is not None and "mute_tail" in it:
+            warns.append(f"{w}: 'mute_tail' is ignored here, because the sound continues into '{nxt.get('id')}'. Put it on the last shot of the run.")
+        sh = it.get("show")
+        if isinstance(sh, dict) and set(sh) != set(SHAPES):
+            errs.append(f"{w}: a 'show' that differs by shape must name every shape ({', '.join(SHAPES)}); it has {', '.join(sh) or 'none'}.")
+        wide = sh == "wide" or (isinstance(sh, dict) and "wide" in sh.values())
+        if wide and p.max_y(*it["src"]) < p.SH:
+            warns.append(f"{w}: this wide shot falls in a keep_clear range. A wide shot shows the whole frame, so the graphic burned in there will be visible.")
     overlap = lambda a, b: any(c["src"][0] < b and a < c["src"][1] for c in clips)
     for n, c in enumerate(raw.get("captions", [])):
         w = f"{W}, caption {n + 1} ('{str(c.get('text', ''))[:24]}')"
@@ -383,8 +407,20 @@ def check_cut(p, name, level_at=None):
             errs.append(f"{W}, score: 'bar' (length of one bar in seconds) and 'first_bar' (time of the first bar line) are needed. `coldopen music-map` measures them.")
         if sc.get("file") and not sc.get("credit"):
             warns.append(f"{W}, score: no 'credit'. Most free music requires a credit line in the video description.")
+        track_len = None
+        if mf.is_file() and mf.stat().st_size > 44:
+            try:
+                import wave
+                with wave.open(str(mf)) as wv:
+                    track_len = wv.getnframes() / wv.getframerate()
+                    if wv.getframerate() != 48000 or wv.getnchannels() != 2:
+                        errs.append(f"{W}, score: the music file is {wv.getframerate()} Hz with {wv.getnchannels()} channel(s); it must be 48 kHz stereo. Convert it with `coldopen music-wav`.")
+            except Exception:
+                warns.append(f"{W}, score: the music file could not be read as a plain WAV. If `coldopen sound` fails, convert it with `coldopen music-wav`.")
         for q in sc.get("cues", []):
             w = f"{W}, cue '{q.get('id')}'"
+            if track_len and isinstance(q.get("to"), (int, float)) and isinstance(sc.get("bar"), (int, float)) and sc.get("first_bar", 0) + q["to"] * sc["bar"] > track_len:
+                errs.append(f"{w}: bar {q['to']} is at {sc.get('first_bar', 0) + q['to'] * sc['bar']:.1f} s, but the track is only {track_len:.1f} s long.")
             _unknown(q, Q_KEYS, w, errs)
             if not {"id", "from", "to", "sync", "end", "level", "ref", "lift"} <= set(q):
                 errs.append(f"{w}: a cue needs id, from, to, sync, end, level, ref and lift.")

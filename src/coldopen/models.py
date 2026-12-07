@@ -127,7 +127,7 @@ def doctor(say=print):
     try:
         import subprocess
         exe = tools.ffmpeg()
-        ver = subprocess.run([exe, "-version"], capture_output=True, text=True).stdout.splitlines()[0]
+        ver = subprocess.run([exe, "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines()[0]
         say(f"ffmpeg        ok   {exe}\n              {ver}")
     except tools.Missing as e:
         say(f"ffmpeg        MISSING  {e}"); ok = False

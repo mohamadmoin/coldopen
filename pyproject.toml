@@ -28,5 +28,8 @@ coldopen = "coldopen.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+coldopen = ["agent/*.md", "agent/skills/*/*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

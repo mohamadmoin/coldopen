@@ -2,7 +2,7 @@
 frame is put together. Views: one speaker full frame, two speakers in two rounded panels, or the real wide shot."""
 import numpy as np
 import cv2
-from . import media, text as X
+from . import media, text as X, tools
 from .project import current
 
 W = H = 0
@@ -75,7 +75,7 @@ def panels(it, track):
         c, a = crop_for(f[show], W / H, LAY["single_frac"], LAY["ax"][looks(show)], 0.40, ymax)
         return [((0, 0, W, H), c, a, 0)]
     out = []
-    for rect, who in zip(LAY["two"], [w for w in LAY["order"] if w in show]):
+    for rect, who in zip(LAY["two"], [w for w in LAY["order"] if w in show] + [w for w in show if w not in LAY["order"]]):
         c, a = crop_for(f[who], rect[2] / rect[3], LAY["two_frac"], LAY["ax2"][looks(who)], 0.42, ymax)
         out.append((rect, c, a, LAY["radius"]))
     return out
@@ -128,7 +128,7 @@ def region(img, n_src, crop):
     cache = p.work / "upscaled"
     f = cache / f"f{n_src:06d}_{x0}_{y0}_{x1}_{y1}.jpg"
     if f.exists():
-        return cv2.imread(str(f)), 4.0, x0, y0
+        return tools.imread(f), 4.0, x0, y0
     from . import upscale
     up = upscale.upscale4(part) if part.shape[0] * part.shape[1] <= 420000 else upscale.upscale4_tiled(part)
     soft = cv2.resize(part, (up.shape[1], up.shape[0]), interpolation=cv2.INTER_CUBIC)
@@ -231,13 +231,18 @@ def logo(size):
     """the show's mark as a float picture of the given size; a small original is enlarged once with the same model as the footage."""
     p = current()
     if size not in _lg:
-        big = p.work / "logo_x4.png"
+        st = p.logo.stat()
+        big = p.work / f"logo_{st.st_size}_{int(st.st_mtime)}.png"       # a changed logo file gets a new cache
         if not big.exists():
-            src = cv2.imread(str(p.logo))
+            src = tools.imread(p.logo)
+            h, w = src.shape[:2]
+            if h != w:                                  # the mark is drawn in a square: keep the middle of a wider or taller image
+                m = min(h, w)
+                src = src[(h - m) // 2:(h - m) // 2 + m, (w - m) // 2:(w - m) // 2 + m]
             if p.upscale:
                 from . import upscale
                 src = upscale.upscale4(src)
             big.parent.mkdir(parents=True, exist_ok=True)
-            cv2.imwrite(str(big), src)
-        _lg[size] = cv2.resize(cv2.imread(str(big)), (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+            tools.imwrite(big, src)
+        _lg[size] = cv2.resize(tools.imread(big), (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
     return _lg[size]

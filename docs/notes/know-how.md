@@ -1651,3 +1651,16 @@ These came out of rebuilding the same cut with the generalised code and comparin
 - Measured: 213 words heard; 91 % of the caption words found as written near their time. The misses are spelling variants
   (digits, an English word for a Persian one, vowel marks), not lost words. In one soft phrase the recogniser hears a negation
   that is not in the caption; the mix is sample-identical to the original builder's, so this was always so. For the owner's ear.
+
+**X.7 Writing the guide found gaps in the tool.**
+- Detail: four writers turned these notes into skills, each reading the code for one part of the work, and a fifth read
+  the finished guide as a newcomer's agent on Windows would. Between them they reported about thirty places where the
+  tool was missing something or where two documents disagreed.
+- Fixed as a result: an error message that named a command that does not exist; face positions that were never
+  refreshed when shots changed (a new shot crashed the render); `silence` failing near the start of a source; a default
+  that uploaded the sound whenever a key was set; settings silently ignored on the wrong shot of a continuous piece
+  (`check` now says so); a draft render that overwrote the full one; a mix or picture left over from an earlier edit being
+  joined without notice; a non-square logo stretched; no way to print the transcript between two times, a cut's
+  timeline, or a caption-by-caption comparison with what a recogniser heard; no command to convert music; music files
+  that were not 16-bit read at the wrong level; time lists that a Windows shell would split.
+- Lesson: have someone who was not there read the guide and the tool together before giving it to anyone.

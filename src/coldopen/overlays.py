@@ -1,5 +1,6 @@
 """Text over the picture: captions whose words pop in at speaking pace, a list shown one big word at a time, big numbers with a
 unit, and three text cards (topic, end, out). Each is optional; times are source seconds, as everywhere in the edit list."""
+import sys
 from . import picture as V, text as X
 from .project import current, item, out_time_near, runs
 
@@ -74,6 +75,9 @@ def build(edl, T):
     used = {k["card"] for k in edl["items"] if k.get("card")}
     def line(text, size, font, col, y, delay):
         m = X.mask(text, size, font)
+        if m.shape[1] > 0.94 * W:
+            print(f"warning: the card text '{text[:40]}' is {m.shape[1]} pixels wide in a {W}-pixel frame and will be cut off. Shorten it"
+                  + (", or give 'topic_lines' for the vertical shape." if V.SHAPE == "9x16" else "."), file=sys.stderr)
         return (m, col, y, delay, size)
     v = not V.WIDE
     cards = {}

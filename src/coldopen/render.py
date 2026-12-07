@@ -35,7 +35,7 @@ def stills(name, shape, ts, tag="t", say=print):
     env = setup(name, shape)
     out = current().work / name / f"stills_{shape}"; out.mkdir(parents=True, exist_ok=True)
     for t in ts:
-        cv2.imwrite(str(out / f"{tag}{t:07.2f}.jpg"), frame_at(env, t), [cv2.IMWRITE_JPEG_QUALITY, 90])
+        tools.imwrite(out / f"{tag}{t:07.2f}.jpg", frame_at(env, t), [cv2.IMWRITE_JPEG_QUALITY, 90])
     say(f"{len(ts)} stills in {out}")
     return out
 
@@ -63,11 +63,11 @@ def segment(name, shape, i0, i1, out, draft=False):
 
 
 def video(name, shape, draft=False, workers=4, say=print):
-    """the whole picture, rendered by several worker processes into pieces that `mux` joins"""
+    """the whole picture, rendered by several worker processes into pieces that `mux` joins. A draft has its own pieces."""
     p = current()
     edl = p.load_cut(name, shape)
-    faces.face_track(edl, p.work / name / "faces.json")  # make sure the face cache exists before the workers start
-    tmp = p.work / name / f"seg_{shape}"; tmp.mkdir(parents=True, exist_ok=True)
+    faces.face_track(edl, p.work / name / "faces.json")  # make sure the face cache is up to date before the workers start
+    tmp = p.work / name / f"seg_{shape}{'_draft' if draft else ''}"; tmp.mkdir(parents=True, exist_ok=True)
     for old in tmp.glob("seg*.mp4"):
         old.unlink()
     # split the shots into runs of roughly equal frame counts
@@ -85,7 +85,7 @@ def video(name, shape, draft=False, workers=4, say=print):
                                       + (["--draft"] if draft else []), stderr=open(tmp / f"seg{j:02d}.log", "w")))
     codes = [q.wait() for q in procs]
     if any(codes):
-        logs = "\n".join(f"--- {tmp / f'seg{j:02d}.log'}\n" + (tmp / f"seg{j:02d}.log").read_text()[-1500:] for j, c in enumerate(codes) if c)
+        logs = "\n".join(f"--- {tmp / f'seg{j:02d}.log'}\n" + (tmp / f"seg{j:02d}.log").read_text(errors="replace")[-1500:] for j, c in enumerate(codes) if c)
         raise Problem(f"A render worker failed:\n{logs}")
     up = p.work / "upscaled"
     if up.is_dir():
@@ -96,21 +96,38 @@ def video(name, shape, draft=False, workers=4, say=print):
         + (" (draft: half size, no upscaling)" if draft else "" if p.upscale else " (upscaling is off in project.json)"))
 
 
-def mux(name, shape, say=print):
-    """join the rendered picture pieces and the mix into a finished file; nothing is re-encoded but the sound."""
+def mux(name, shape, draft=None, say=print):
+    """join the rendered picture pieces and the mix into a finished file; nothing is re-encoded but the sound.
+    A draft goes to its own file, so it never replaces a full render. With draft=None the most recent render is joined."""
     p = current()
-    tmp = p.work / name / f"seg_{shape}"
+    full, dr = p.work / name / f"seg_{shape}", p.work / name / f"seg_{shape}_draft"
+    if draft is None:
+        newest = lambda d: max((f.stat().st_mtime for f in d.glob("seg*.mp4")), default=0)
+        draft = newest(dr) > newest(full)
+    tmp = dr if draft else full
     files = sorted(tmp.glob("seg*.mp4"))
     mix = p.out / f"{name}_mix.wav"
     if not files:
         raise Problem(f"There is no rendered picture for {name} {shape}. Run `coldopen video {name} {shape}` first.")
     if not mix.is_file():
         raise Problem(f"There is no mix for {name}. Run `coldopen sound {name}` first.")
-    lst = tmp / "list.txt"; lst.write_text("".join(f"file '{f}'\n" for f in files))
-    out = p.out / f"{name}_{shape}.mp4"
+    edl = p.load_cut(name, shape)
+    from scipy.io import wavfile
+    sr, d = wavfile.read(mix, mmap=True)
+    if abs(len(d) / sr - edl["dur"]) > 0.25:
+        raise Problem(f"The mix is {len(d) / sr:.2f} s long but the edit list now gives {edl['dur']:.2f} s. The edit changed after the sound was built: "
+                      f"run `coldopen sound {name}` again.")
+    changed = p.cut_file(name).stat().st_mtime
+    if min(f.stat().st_mtime for f in files) < changed:
+        say(f"warning: the edit list was changed after this picture was rendered. If shots or text changed, run `coldopen video {name} {shape}"
+            f"{' --draft' if draft else ''}` again.")
+    if mix.stat().st_mtime < changed:
+        say(f"warning: the edit list was changed after the sound was built. If cuts, levels or music changed, run `coldopen sound {name}` again.")
+    lst = tmp / "list.txt"; lst.write_text("".join(f"file '{f.as_posix()}'\n" for f in files), encoding="utf-8")
+    out = p.out / f"{name}_{shape}{'_draft' if draft else ''}.mp4"
     tools.ff("-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
              "-shortest", "-movflags", "+faststart", out)
-    say(str(out))
+    say(f"{out}" + ("   (a draft: half size, no upscaling)" if draft else ""))
     return out
 
 
@@ -119,7 +136,7 @@ def clean(say=print):
     import shutil
     p = current()
     freed = 0
-    targets = [p.work / "upscaled", p.work / "text"] + [d for c in p.work.glob("*") if c.is_dir() for d in c.glob("seg_*")] \
+    targets = [p.work / "upscaled", p.work / "text", p.work / "frames"] + list(p.work.glob("logo_*.png")) + [d for c in p.work.glob("*") if c.is_dir() for d in c.glob("seg_*")] \
         + [d for c in p.work.glob("*") if c.is_dir() for d in c.glob("stills_*")] + list(p.work.glob("*/premaster.wav"))
     for t in targets:
         if t.is_dir():

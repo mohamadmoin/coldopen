@@ -1,9 +1,11 @@
 """Reading a piece of music without ears: its tempo and bar grid, a bar-by-bar table (level, share of the band speech lives in,
 bass, air, onsets, where sections change, a key estimate), and a spectrogram picture with bar lines.
 Decision aids, not a substitute for listening. Tempo detection can lock onto the wrong grid; check the bar length on the picture."""
+from pathlib import Path
 import numpy as np, cv2
 from scipy.io import wavfile
 from scipy import signal
+from . import tools
 
 NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 MAJ = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
@@ -12,8 +14,9 @@ MIN = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34
 
 def grid(path, lo=85, hi=135):
     """beat grid of a track: the tempo between lo and hi beats per minute whose comb fits the onsets best"""
-    sr, d = wavfile.read(path)
-    x = d.astype(np.float32).mean(axis=1) / 32768
+    from .media import read_wav
+    sr, d = read_wav(path)
+    x = d.mean(axis=1) if d.ndim == 2 else d
     f, t, S = signal.stft(x, sr, nperseg=1024, noverlap=768)
     mag = np.abs(S); fps = sr / 256
     flux = np.maximum(0, np.diff(np.log1p(mag * 50), axis=1)).sum(0)
@@ -33,8 +36,11 @@ def grid(path, lo=85, hi=135):
     return x, sr, bpm, beat, ph, f, mag, fps
 
 
-def analyse(path, lo=85, hi=135, beats_per_bar=4):
+def analyse(path, lo=85, hi=135, beats_per_bar=4, bar=None, first=None):
+    """bar-by-bar facts about a track. With `bar` (and `first`) the grid is the one you give, not the detected one."""
     x, sr, bpm, beat, ph, f, mag, fps = grid(path, lo, hi)
+    if bar:
+        beat, ph, bpm = bar / beats_per_bar, (first if first is not None else ph), 60 * beats_per_bar / bar
     bar = beats_per_bar * beat
     n = int((len(x) / sr - ph) / bar)
     flux = np.maximum(0, np.diff(np.log1p(mag * 50), axis=1)).sum(0)
@@ -63,10 +69,13 @@ def analyse(path, lo=85, hi=135, beats_per_bar=4):
     return dict(bpm=bpm, beat=beat, ph=ph, bar=bar, n=n, rows=rows, key=best[1], nov=nov, dur=len(x) / sr)
 
 
-def report(path, lo=85, hi=135, beats_per_bar=4, say=print):
-    A = analyse(path, lo, hi, beats_per_bar)
-    say(f"{str(path).split('/')[-1]}: {A['dur']:.1f} s, {A['bpm']:.2f} bpm, beat {A['beat']:.4f} s, first beat {A['ph']:.3f} s, "
-        f"bar {A['bar']:.3f} s ({beats_per_bar} beats), {A['n']} bars, key about {A['key']}")
+def report(path, lo=85, hi=135, beats_per_bar=4, bar=None, first=None, say=print):
+    A = analyse(path, lo, hi, beats_per_bar, bar, first)
+    say(f"{Path(path).name}: {A['dur']:.1f} s, {A['bpm']:.2f} bpm, beat {A['beat']:.4f} s, "
+        f"bar {A['bar']:.3f} s ({beats_per_bar} beats), first bar line {'given' if bar else 'detected'} at {A['ph']:.3f} s, {A['n']} bars, key about {A['key']}")
+    if not bar:
+        say("The grid is a detection and can be wrong (half, double, or the wrong first beat). Confirm it on a `coldopen music-spec` picture; "
+            "then repeat with --bar and --first to get this table on the true grid.")
     nv = np.array(A["nov"]); cut = np.percentile(nv, 85)
     say(" bar   time   level  speech-band  bass   air   onsets/s  change")
     for k, r in enumerate(A["rows"]):
@@ -77,8 +86,11 @@ def report(path, lo=85, hi=135, beats_per_bar=4, say=print):
 
 def spec(path, a, b, out, beat=None, ph=0.0, per_bar=4, width=2400, height=900):
     """log-frequency spectrogram picture of seconds a..b of a track, with beat ticks and numbered bar lines"""
-    sr, d = wavfile.read(path)
-    x = d[int(a * sr):int(b * sr)].astype(np.float32).mean(axis=1) / 32768
+    from .media import read_wav
+    sr, d = read_wav(path)
+    d = d[int(a * sr):int(b * sr)]
+    x = d.mean(axis=1) if d.ndim == 2 else d
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     f, t, S = signal.stft(x, sr, nperseg=4096, noverlap=4096 - 480)
     mag = 20 * np.log10(np.abs(S) + 1e-7)
     fl = np.geomspace(40, 12000, height)
@@ -100,5 +112,5 @@ def spec(path, a, b, out, beat=None, ph=0.0, per_bar=4, width=2400, height=900):
             if bar:
                 cv2.putText(img, f"{k // per_bar} ({ph + k * beat:.1f})", (tx + 3, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
             k += 1
-    cv2.imwrite(str(out), img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    tools.imwrite(out, img, [cv2.IMWRITE_JPEG_QUALITY, 80])
     return out

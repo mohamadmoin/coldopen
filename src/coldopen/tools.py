@@ -11,12 +11,38 @@ def cache_dir():
     d = os.environ.get("COLDOPEN_CACHE")
     if d:
         return Path(d).expanduser()
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "coldopen"
     return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")).expanduser() / "coldopen"
+
+
+def imread(path, flags=None):
+    """cv2.imread that also works when the path has non-English letters on Windows"""
+    import cv2, numpy as np
+    return cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR if flags is None else flags)
+
+
+def imwrite(path, img, params=()):
+    """cv2.imwrite that also works when the path has non-English letters on Windows"""
+    import cv2
+    ok, buf = cv2.imencode(Path(path).suffix, img, list(params))
+    if not ok:
+        raise RuntimeError(f"could not encode {path}")
+    buf.tofile(str(path))
+
+
+def filter_path(path):
+    """a path written so that it can sit inside single quotes in an ffmpeg filter: forward slashes, and the colon of a Windows
+    drive letter (or any other colon) escaped"""
+    p = Path(path).as_posix()
+    if "'" in p:
+        raise Missing(f"The folder {p} has an apostrophe in its name, which ffmpeg's filter syntax cannot take. Move or rename it.")
+    return p.replace(":", "\\:")
 
 
 def _has_libass(exe):
     try:
-        out = subprocess.run([exe, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=20).stdout
+        out = subprocess.run([exe, "-hide_banner", "-filters"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return False
     return any(line.split()[1:2] == ["ass"] for line in out.splitlines() if len(line.split()) > 2)
@@ -63,7 +89,7 @@ def ff(*args, **kw):
 
 
 def providers(prefer_gpu=True):
-    """ONNX Runtime execution providers to try, best first. COLDOPEN_PROVIDER = cpu | coreml | cuda forces one."""
+    """ONNX Runtime execution providers to try, best first. COLDOPEN_PROVIDER = cpu | coreml | cuda | directml forces one."""
     import onnxruntime as ort
     have = ort.get_available_providers()
     want = os.environ.get("COLDOPEN_PROVIDER", "auto").lower()
@@ -72,6 +98,8 @@ def providers(prefer_gpu=True):
         out.append(("CoreMLExecutionProvider", {"coreml_flags": "16"}))   # 16: compile as an ML Program, the fast path on Apple GPUs
     if prefer_gpu and want in ("auto", "cuda") and "CUDAExecutionProvider" in have:
         out.append("CUDAExecutionProvider")
+    if prefer_gpu and want in ("auto", "directml") and "DmlExecutionProvider" in have:
+        out.append("DmlExecutionProvider")                                # any GPU on Windows, with the onnxruntime-directml package
     if want not in ("auto", "cpu") and not out:
         raise Missing(f"COLDOPEN_PROVIDER={want}, but ONNX Runtime on this machine offers only: {', '.join(have)}")
     out.append("CPUExecutionProvider")

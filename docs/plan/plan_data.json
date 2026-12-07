@@ -1,8 +1,8 @@
 {
   "meta": {
     "initiative": "KIT",
-    "updated": "2026-12-07, end of S1.1",
-    "status": "Sprint S1.1 is finished and pushed to `github.com/mohamadmoin/coldopen`. All eight gates are met, one with an explained difference; the report is `docs/plan/S1.1_report.md`. Waiting for you: read the edit-list reference, skim the know-how notes, and say whether to plan S2.1.",
+    "updated": "2026-12-07, end of S1.2",
+    "status": "Sprints S1.1 and S1.2 are finished and pushed. The repository can be given to someone with a similar video and a coding agent. Not yet run on Windows or on any other footage. Reports: `docs/plan/S1.1_report.md`, `docs/plan/S1.2_report.md`. Next, after the first outside user's feedback: S2.1, generalisation.",
     "summary": "Turn the teaser work into a repo other people can use on their own talk videos: an engine with one command per stage and nothing hard-coded to our episode, a playbook that explains every stage and its options, and skills that let a coding agent run the whole job with its owner. Sprint S1.1 writes down what made our result work, extracts the engine, and proves it still rebuilds our teaser from a clean checkout."
   },
   "principles": [
@@ -220,20 +220,26 @@
     {
       "id": "PH-1",
       "name": "A repo that works",
-      "state": "next",
+      "state": "done",
       "note": "Engine extracted and portable. A clean checkout plus our source file gives the same teaser."
+    },
+    {
+      "id": "PH-1b",
+      "name": "Usable by someone else",
+      "state": "done",
+      "note": "Agent guide, eight skills, README, Windows notes: enough to hand to a person with a similar video. Moved ahead of generalisation on your instruction."
     },
     {
       "id": "PH-2",
       "name": "General",
-      "state": "later",
+      "state": "next",
       "note": "Other languages, speaker counts and shapes, proven on a synthetic example that needs no licensed media."
     },
     {
       "id": "PH-3",
       "name": "Teachable",
       "state": "later",
-      "note": "Playbook and agent skills. A fresh agent with only the repo reaches a rendered draft."
+      "note": "What is left of the playbook after PH-1b: a human-readable page per stage if still wanted, and a fresh-agent run on the synthetic example."
     },
     {
       "id": "PH-4",
@@ -270,12 +276,39 @@
         "Met with one explained difference: the full rebuild matches the original files except one shot, which exposed and led to the fix of a repeated-first-frame defect.",
         "Met: both edit lists pass `check`; 21 unit tests, one per rule.",
         "Met: public on GitHub, leak check clean before every push."
+      ],
+      "state": "done"
+    },
+    {
+      "id": "S1.2",
+      "phase": "PH-1b",
+      "name": "Usable by someone else, for the same purpose",
+      "detail": true,
+      "goal": "Someone with a similar video (a podcast-style talk, fixed camera, one or two speakers) and a coding agent can make their own teaser from this repo, on a Mac or on Windows, without us.",
+      "why": "You want to give it to a person who needs it for the same purpose now. That needs the guide and skills more than it needs new layouts, so the playbook work moves ahead of generalisation (which becomes the sprint after).",
+      "gate": [
+        "`coldopen agent-setup` puts an agent guide and eight skills into a project folder, and every command and flag they mention exists (automated check).",
+        "The README says what the tool does, how to use it with a coding agent, how to use it by hand, and its limits.",
+        "Windows: the known differences are handled in code where they can be (paths in filters, non-English paths, encodings, a Windows GPU option), and a setup guide lists the rest with a five-minute check. Stated plainly: not run on Windows.",
+        "The leak check is no longer in the repo and still runs before every push from this Mac.",
+        "Our teaser still builds identically (stills byte-identical to the old builder).",
+        "A fresh agent that has only the repo can explain the whole job and finds no dead reference; what it found unclear is fixed or listed."
+      ],
+      "review": "The README, the director skill, and the list of what the fresh agent found unclear.",
+      "state": "done",
+      "report": [
+        "Met: the guide and eight skills reach every new project by themselves; an automated test checks every command and flag they name.",
+        "Met: the README covers what it does, use with an agent, use by hand, and limits.",
+        "Met as worded: Windows differences handled in code and in a setup guide; nothing was run on Windows.",
+        "Met: the leak check is out of the repository and still runs before every push.",
+        "Met: our teaser still builds identically (8 stills byte-identical, mix identical).",
+        "Met: a fresh agent's read-through found no mismatch with the tool; its eighteen findings are addressed."
       ]
     },
     {
       "id": "S2.1",
       "phase": "PH-2",
-      "name": "Make it general",
+      "name": "Make it general (after S1.2)",
       "detail": false,
       "goal": "The engine works on a video that is nothing like ours: one speaker, English, different size and frame rate.",
       "design": "Text in both directions with fonts and colours from the project file. Layouts for one speaker, two speakers, wide and no faces, in 16:9, 9:16 and 1:1. Overlays as optional typed elements. A `cuts` command and a `fit` helper that generalise our pause and bar-line work. One `verify` report. A synthetic example generated at test time (test pattern, generated speech-like audio, a click track with a known bar length), so tests need no licensed media. Unit tests and a GitHub Actions run on CPU. Added from S1.1: the synthetic example must also catch a frame that is one position off (the defect found in S1.1), since unit tests cannot reach the render path today.",
@@ -289,15 +322,13 @@
     {
       "id": "S3.1",
       "phase": "PH-3",
-      "name": "Playbook and agent skills",
+      "name": "What is left of the playbook",
       "detail": false,
-      "goal": "Someone who was not in our sessions, or their agent, can do the whole job from the repo.",
-      "design": "One playbook page for each of the 17 stages on the Workflow tab. Principles pages with sources (what a teaser has to do; music and sound under speech; consent, quoting in context, music licences and credit). The case study of our episode: version 1 to version 2, the five soundtracks and why four failed. Seven skills (director, story selection, edit list and cuts, picture and text, voice, music and sound, checking without ears), an `AGENTS.md`, and starter prompts.",
+      "goal": "Close the gaps the first outside users find, and prove the guide with a fresh agent on the synthetic example.",
+      "design": "Most of this sprint moved into S1.2. Left: fixes from real use on Windows and on other footage, a fresh-agent run that reaches a rendered draft on the synthetic example from S2.1, and human-readable pages per stage only if the skills turn out not to serve people well.",
       "gate": [
-        "Every command shown in the docs runs as written against the synthetic example (checked automatically).",
-        "Every stage of the map has a page and is covered by a skill.",
-        "A fresh agent given only the repo and the synthetic example reaches a rendered draft without help; what it stumbled on is listed and fixed.",
-        "You have read the README and the director skill and approved them."
+        "A fresh agent given only the repo and the synthetic example reaches a rendered draft without help.",
+        "Every problem reported by the first outside users is fixed or listed with a reason."
       ]
     },
     {
@@ -338,7 +369,8 @@
       "owner": "All of it.",
       "deliver": "Recorded decisions.",
       "status": "done",
-      "result": "All eight decisions answered on the board on 2026-12-07: `coldopen`, new folder, public from the first push, MIT and CC BY 4.0, our episode as edit lists and write-up only, talk videos in general, three transcription routes, no second-video trial."
+      "result": "All eight decisions answered on the board on 2026-12-07: `coldopen`, new folder, public from the first push, MIT and CC BY 4.0, our episode as edit lists and write-up only, talk videos in general, three transcription routes, no second-video trial.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-2",
@@ -366,7 +398,8 @@
       "owner": "Name and licence from KIT-1. The licence holder's name: I use your git name `mohamadmoin` unless you give another.",
       "deliver": "The local repo; first commits.",
       "status": "done",
-      "result": "Repo at `~/Documents/Github/coldopen` with package layout, MIT and CC BY licences, ignore rules, third-party notices and README. A fresh clone installs into a new environment (numpy 2.0.2, scipy 1.13.1, opencv-python 5.1, onnxruntime 1.19.2, imageio-ffmpeg 0.6.0). Model and font licences were read from their upstream pages; no media, model or key is tracked."
+      "result": "Repo at `~/Documents/Github/coldopen` with package layout, MIT and CC BY licences, ignore rules, third-party notices and README. A fresh clone installs into a new environment (numpy 2.0.2, scipy 1.13.1, opencv-python 5.1, onnxruntime 1.19.2, imageio-ffmpeg 0.6.0). Model and font licences were read from their upstream pages; no media, model or key is tracked.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-3",
@@ -394,7 +427,8 @@
       "owner": "Nothing.",
       "deliver": "`tools.py`, `models.py`, `doctor` and `setup` commands, tests.",
       "status": "done",
-      "result": "`coldopen setup` from an empty cache downloaded the three models and the font and every checksum matched the files used so far; `doctor` all green. ffmpeg is found without the PATH, and a wrong path gives a clear error (two unit tests). Forced to the CPU, upscaling matches the Apple GPU to 60.7 dB PSNR (largest difference 2 of 255) and takes 1.7 s a region instead of 0.14 s. No path of this Mac is left in the package. Not tested: Linux, Windows, NVIDIA."
+      "result": "`coldopen setup` from an empty cache downloaded the three models and the font and every checksum matched the files used so far; `doctor` all green. ffmpeg is found without the PATH, and a wrong path gives a clear error (two unit tests). Forced to the CPU, upscaling matches the Apple GPU to 60.7 dB PSNR (largest difference 2 of 255) and takes 1.7 s a region instead of 0.14 s. No path of this Mac is left in the package. Not tested: Linux, Windows, NVIDIA.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-4",
@@ -421,7 +455,8 @@
       "owner": "Read the reference page (about ten minutes).",
       "deliver": "`docs/reference/edit-list.md`, `project.py`, `check` and `init` commands, converter, tests.",
       "status": "done, reference page waiting for your read",
-      "result": "`project.json` and edit-list format 1, with `coldopen check`: 21 unit tests, one per rule, each expecting the sentence that explains the mistake. Our two edit lists converted and pass with 0 errors; the checker's 7 warnings are real (cuts that fall inside a sound, among them the one you already know). A one-speaker and a no-speaker project also fit the format (unit test). Reference: `docs/reference/edit-list.md`. Change from the card: there is no separate `init`; `ingest` creates `project.json`."
+      "result": "`project.json` and edit-list format 1, with `coldopen check`: 21 unit tests, one per rule, each expecting the sentence that explains the mistake. Our two edit lists converted and pass with 0 errors; the checker's 7 warnings are real (cuts that fall inside a sound, among them the one you already know). A one-speaker and a no-speaker project also fit the format (unit test). Reference: `docs/reference/edit-list.md`. Change from the card: there is no separate `init`; `ingest` creates `project.json`.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-9",
@@ -449,7 +484,8 @@
       "owner": "Skim the notes (about fifteen minutes) and tell me what is missing from your side of the work.",
       "deliver": "`docs/notes/know-how.md`.",
       "status": "done, waiting for your skim",
-      "result": "`docs/notes/know-how.md`: 199 entries across the 17 stages, the two fitting scripts written as a method with every number marked as ours, an index of 172 constants, and a list of what is specific to our episode. About 60 constants are marked 'reason not recorded' rather than given an invented reason. Seven contradictions between sources are listed (for example the track's bar length in the research note, and noise-reduction strength 0.06 in one place and 0.03 in use)."
+      "result": "`docs/notes/know-how.md`: 199 entries across the 17 stages, the two fitting scripts written as a method with every number marked as ours, an index of 172 constants, and a list of what is specific to our episode. About 60 constants are marked 'reason not recorded' rather than given an invented reason. Seven contradictions between sources are listed (for example the track's bar length in the research note, and noise-reduction strength 0.06 in one place and 0.03 in use).",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-5",
@@ -479,7 +515,8 @@
       "owner": "Nothing.",
       "deliver": "The package modules, commands, the hard-coded-value test.",
       "status": "done",
-      "result": "Package `src/coldopen` with one module per concern and one command per stage. 30 stills (12 per shape of the main cut, 3 per shape of the faster cut) are byte-identical to the old builder's, and both mixes and all six stems are sample-identical. Everything from our episode moved into `examples/medai/project.json` and the edit lists; a unit test fails if a path of this Mac, Persian text or the show's name appears in the package. Found on the way: the old builder used an uncompressed upscale the first time and the cached JPEG afterwards, so a first render and a re-render differed slightly (45 dB); the package always uses the cached form."
+      "result": "Package `src/coldopen` with one module per concern and one command per stage. 30 stills (12 per shape of the main cut, 3 per shape of the faster cut) are byte-identical to the old builder's, and both mixes and all six stems are sample-identical. Everything from our episode moved into `examples/medai/project.json` and the edit lists; a unit test fails if a path of this Mac, Persian text or the show's name appears in the package. Found on the way: the old builder used an uncompressed upscale the first time and the cached JPEG afterwards, so a first render and a re-render differed slightly (45 dB); the package always uses the cached form.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-6",
@@ -507,7 +544,8 @@
       "owner": "Your OK to spend a few cents of Soniox credit on the 60 s check. Without it I test Soniox against the stored result only.",
       "deliver": "`ingest` and `transcribe` commands, provider modules, tests.",
       "status": "done, with three changes",
-      "result": "`ingest` reproduces the sound track exactly (the mix built from it is sample-identical) and finds all 10 camera re-framings within 1 s. Change 1: automatic detection of burned-in graphics was tried and dropped (14 of 15 banners found, with 141 false ranges); `coldopen region-changes` watches one rectangle you point at and finds all 15. Change 2: subtitle import keeps exact times per line; word times inside a line are estimates (unit test). Change 3: Soniox was proven on the finished mix instead of a separate excerpt (213 words back; 91 % of caption words found as written, the rest are spelling variants such as digits). Local Whisper ran on a 60 s excerpt with the smallest model: word starts within 0.5 s of Soniox's for 99 %, but it heard 114 words where Soniox heard 150."
+      "result": "`ingest` reproduces the sound track exactly (the mix built from it is sample-identical) and finds all 10 camera re-framings within 1 s. Change 1: automatic detection of burned-in graphics was tried and dropped (14 of 15 banners found, with 141 false ranges); `coldopen region-changes` watches one rectangle you point at and finds all 15. Change 2: subtitle import keeps exact times per line; word times inside a line are estimates (unit test). Change 3: Soniox was proven on the finished mix instead of a separate excerpt (213 words back; 91 % of caption words found as written, the rest are spelling variants such as digits). Local Whisper ran on a 60 s excerpt with the smallest model: word starts within 0.5 s of Soniox's for 99 %, but it heard 114 words where Soniox heard 150.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-7",
@@ -535,7 +573,8 @@
       "owner": "Listen to the rebuilt file once, if you want a check by ear.",
       "deliver": "`docs/plan/S1.1_report.md`, updated board.",
       "status": "done, one difference explained",
-      "result": "Both shapes rebuilt from a fresh clone: 2298 frames, 95.85 s, -14.0 LUFS and peak -1.4 dBFS, the same as the original files. Of 24 frames sampled per shape, all but one match at 40 to 45 dB (a finished frame differs from its own still by about 36 dB, from grain and compression). The one frame at 28.6 dB exposed a defect the old builder also had: in 14 of 33 shots the first frame was shown twice, putting the rest of the shot one frame late. It is fixed and checked on 66 frames across all shots. Mix against the original file's sound: correlation 0.99999. Report: `docs/plan/S1.1_report.md`."
+      "result": "Both shapes rebuilt from a fresh clone: 2298 frames, 95.85 s, -14.0 LUFS and peak -1.4 dBFS, the same as the original files. Of 24 frames sampled per shape, all but one match at 40 to 45 dB (a finished frame differs from its own still by about 36 dB, from grain and compression). The one frame at 28.6 dB exposed a defect the old builder also had: in 14 of 33 shots the first frame was shown twice, putting the rest of the shot one frame late. It is fixed and checked on 66 frames across all shots. Mix against the original file's sound: correlation 0.99999. Report: `docs/plan/S1.1_report.md`.",
+      "sprint": "S1.1"
     },
     {
       "id": "KIT-8",
@@ -561,7 +600,138 @@
       "owner": "Run one push command if the Mac has no stored sign-in.",
       "deliver": "`scripts/leak_check.py`, the public repo.",
       "status": "done",
-      "result": "`scripts/leak_check.py` searches every tracked file and the whole history, including for the real values in your key file (never shown), and runs before every push; seven unit tests prove it fails on a planted key, secret value, private word, home path, media file and a secret removed in a later commit. Every push so far had a clean run first. Commits carry your GitHub no-reply address."
+      "result": "`scripts/leak_check.py` searches every tracked file and the whole history, including for the real values in your key file (never shown), and runs before every push; seven unit tests prove it fails on a planted key, secret value, private word, home path, media file and a secret removed in a later commit. Every push so far had a clean run first. Commits carry your GitHub no-reply address.",
+      "sprint": "S1.1"
+    },
+    {
+      "id": "KIT-10",
+      "title": "Take the leak check out of the repo",
+      "type": "infra",
+      "class": "trivial",
+      "risk": "low",
+      "dep": "none",
+      "sprint": "S1.2",
+      "why": "You said it should not be public. It is a private safeguard for our pushes, not part of the tool.",
+      "outcome": "The script and its tests are gone from the repo's files; the same check still runs before every push from this Mac, from a private folder.",
+      "scope": "In: removing the two files, moving the hook. Out: rewriting history (the earlier commits still contain the script; it holds no private words or secrets, those were always kept outside).",
+      "how": "`git rm` the script and its test; keep a copy in the private config folder; point the pre-push hook at it.",
+      "subtasks": [
+        "Move and re-point the hook. Verify: a push still prints 'leak check passed'."
+      ],
+      "accept": "No leak-check file in the tree; the next push runs the check.",
+      "test": "The next push.",
+      "arch": "Keeps the public tool free of our private tooling.",
+      "risks": "None.",
+      "rollback": "Restore the files from history.",
+      "owner": "Say if you also want it removed from the history (that rewrites the public branch).",
+      "deliver": "A smaller repo.",
+      "status": "done",
+      "result": "The script and its tests are out of the repository; the same check runs before every push from a private folder. It is still in the earlier commits' history (no private words or keys in it)."
+    },
+    {
+      "id": "KIT-11",
+      "title": "Windows: handle what can be handled in code, and write the setup guide",
+      "type": "feature",
+      "class": "standard",
+      "risk": "medium",
+      "dep": "none",
+      "sprint": "S1.2",
+      "why": "The person you give it to may be on Windows. I cannot run Windows here, so the honest target is: remove the differences I can reason about and test by proxy, document the rest, and say plainly that it has not been run there.",
+      "outcome": "Code changes for the known differences, and `setup-and-platforms.md` (inside the director skill, so it travels to the user's project) with install steps, GPU options, a table of Windows specifics and a five-minute check.",
+      "scope": "In: ffmpeg filter paths, image files with non-English paths, console and file encodings, the cache folder, a Windows GPU option (DirectML), reading video facts without OpenCV. Out: a real Windows run; packaging as an installer.",
+      "how": "Text drawing runs ffmpeg inside the cache folder with bare file names, and the font folder is passed with forward slashes and an escaped colon. Images are read and written through byte buffers, which works for any path on Windows. Console output is set to UTF-8. Proxy test on this Mac: a project and font folder with a colon and spaces in their names.",
+      "subtasks": [
+        "Change the code. Verify: 8 stills still byte-identical to the old builder; text drawn in a folder with a colon and spaces equals text drawn in a plain folder.",
+        "Write the guide. Verify: its five-minute check runs here as written."
+      ],
+      "accept": "Parity unchanged; the proxy test passes; the guide's check works on this Mac.",
+      "test": "Predicted effect on this Mac: none. Stills comparison plus the proxy test. Not testable here: a real Windows run.",
+      "arch": "Machine differences stay in `tools.py`.",
+      "risks": "Something Windows-specific I did not foresee. Signal: the first Windows user's `doctor` output or error. Mitigation: the guide says what to report and where.",
+      "rollback": "Revert the commit.",
+      "owner": "If the person you give it to is on Windows, their first error message is the most useful thing you can send me.",
+      "deliver": "Code changes, `setup-and-platforms.md`.",
+      "status": "done, not run on Windows",
+      "result": "Code: ffmpeg filter paths, image files with non-English paths, console and file encodings, the cache folder, a DirectML option, time lists that survive PowerShell, reading video facts without OpenCV. Proxy test passed: text drawn in a folder with a colon and spaces in its path equals text drawn in a plain folder. The setup guide's short check ran here as written. Nothing was run on Windows."
+    },
+    {
+      "id": "KIT-12",
+      "title": "The agent guide, the director skill and `agent-setup`",
+      "type": "docs",
+      "class": "standard",
+      "risk": "low",
+      "dep": "none",
+      "sprint": "S1.2",
+      "why": "An agent starts in the user's project folder, not in this repo. It needs to find, there, what the job is, in what order to work, and when to stop for the owner.",
+      "outcome": "`coldopen agent-setup` writes `AGENTS.md`, `CLAUDE.md` and the skills into a project folder. The director skill gives the opening questions, the order of work with its stopping points, what can be skipped, the working rules, a fast first result, and how to report.",
+      "scope": "In: the two guide files, the director skill, the command, a `frame` command for looking at footage with a pixel grid. Out: stage detail (KIT-13).",
+      "how": "The guide and skills live inside the package so they travel with any install; `agent-setup` copies them and keeps a user's changed copy unless forced.",
+      "subtasks": [
+        "Write the files and the command. Verify: in an empty folder the command writes them, and the fast-first-result path in the skill runs end to end on our episode."
+      ],
+      "accept": "The path in the skill produces a playable draft from a bare folder.",
+      "test": "Run the documented path once.",
+      "arch": "The agent layer of the three-layer design, shipped inside the package.",
+      "risks": "The rules are too many to follow. Mitigation: `AGENTS.md` keeps them to eight lines; detail is in the skill.",
+      "rollback": "Revert.",
+      "owner": "Read the director skill: it is the voice your friend's agent will work in.",
+      "deliver": "`src/coldopen/agent/`.",
+      "status": "done",
+      "result": "`AGENTS.md` and `CLAUDE.md` at the top of the repository and a second pair for projects; the director skill; `coldopen ingest` now copies the guide and skills into a new project by itself (your point), `agent-setup` only refreshes. The fast path in the skill produced a playable draft from an empty folder on our episode."
+    },
+    {
+      "id": "KIT-13",
+      "title": "Seven stage skills, written from the know-how notes",
+      "type": "docs",
+      "class": "standard",
+      "risk": "medium",
+      "dep": "KIT-12",
+      "sprint": "S1.2",
+      "why": "The knowledge is in 1,600 lines of notes about one job. An agent needs it per stage, generic, with exact commands.",
+      "outcome": "Skills for source, story, edit, picture, voice, music and verify. Each stage has: purpose, when to skip, steps with commands, options, how to check (by machine, and what only the owner can judge), pitfalls, what to ask the owner.",
+      "scope": "In: the seven skills. Change from the first plan: the skills are also the per-stage guide for people, instead of a second set of seventeen playbook pages saying the same thing. Out: anything specific to our episode.",
+      "how": "Drafted in parallel from the relevant sections of the notes, the format reference and the code, under one brief; then checked by an automated test (every command and flag exists, no link leaves the bundle) and read by me.",
+      "subtasks": [
+        "Draft the skills.",
+        "Run the docs test and fix what it finds.",
+        "Read each skill against the code for wrong claims."
+      ],
+      "accept": "Docs test green; no claim about the tool that the code contradicts.",
+      "test": "Automated command check plus a read-through.",
+      "arch": "One source per stage for both people and agents.",
+      "risks": "A skill states something the tool does not do. Mitigation: the test, the read-through, and the fresh-agent check in KIT-14.",
+      "rollback": "Revert.",
+      "owner": "Skim the story and music skills; they carry the most judgement.",
+      "deliver": "Seven `SKILL.md` files.",
+      "status": "done",
+      "result": "Seven stage skills, about 2,400 lines, plus the format reference and the bar-fitting method. The automated docs test passes: every command and flag exists, no link leaves the bundle. Writing them surfaced about twenty gaps in the tool, which were fixed (know-how notes, entry X.7)."
+    },
+    {
+      "id": "KIT-14",
+      "title": "README, and a fresh agent's read-through",
+      "type": "docs",
+      "class": "standard",
+      "risk": "low",
+      "dep": "KIT-12, KIT-13",
+      "sprint": "S1.2",
+      "why": "The README is what your friend sees first, and nobody who wrote a guide can judge whether it is clear.",
+      "outcome": "A README that says what the tool can do, how to use it with a coding agent, how to use it by hand, and its limits. A fresh agent with only the repo explains the job back and lists what it could not work out.",
+      "scope": "In: the README; one fresh-agent read-through; fixing what it finds. Out: a full fresh-agent build on a new video (no second video, and the disk is short).",
+      "how": "The fresh agent gets the repo path and one instruction: you are asked for a teaser of a podcast; using only this repo, say step by step what you would do and ask, and list everything unclear, missing or contradictory.",
+      "subtasks": [
+        "Write the README.",
+        "Run the read-through.",
+        "Fix or list what it finds."
+      ],
+      "accept": "No finding of the kind 'I would not know what to do next' is left open.",
+      "test": "The read-through.",
+      "arch": "No change.",
+      "risks": "A read-through is weaker than a real run. Stated in the report.",
+      "rollback": "Revert.",
+      "owner": "Read the README.",
+      "deliver": "`README.md`, findings list.",
+      "status": "done",
+      "result": "README rewritten. A fresh agent read the repository as a Windows user's agent: no command, flag or field contradicted the tool; six contradictions between skills, six Windows traps and six unanswered questions were found and addressed. It was a read-through, not a real build."
     }
   ],
   "decisions": [

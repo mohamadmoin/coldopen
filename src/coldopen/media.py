@@ -37,6 +37,23 @@ def frames_idx(n0, count):
     return frames((n0 - 0.25) / current().fpsf, 0, n=count, exact=True)
 
 
+def source_frame(t, grid=False):
+    """the source frame at second t as an image. With `grid`, lines every 160 pixels with their coordinates are drawn on it, so that
+    positions (where a speaker sits, where a banner is) can be read off the picture."""
+    import cv2
+    img = next(frames(t, 0, n=1), None)
+    if img is None:
+        raise Problem(f"There is no frame at {t} s; the source is {current().duration:.1f} s long.")
+    img = img.copy()
+    if grid:
+        h, w = img.shape[:2]
+        for x in range(0, w, 160):
+            cv2.line(img, (x, 0), (x, h), (0, 255, 255), 1); cv2.putText(img, str(x), (x + 4, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
+        for y in range(0, h, 160):
+            cv2.line(img, (0, y), (w, y), (0, 255, 255), 1); cv2.putText(img, str(y), (4, y + 18), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
+    return img
+
+
 # ---------------------------------------------------------------- sound
 _src = None
 
@@ -98,9 +115,9 @@ def quietest(t, radius=0.04):
 
 def silence(center, thr=-36.0, reach=1.6):
     """the whole silent interval around a time that lies in a pause, to 5 ms; None if that time is not silent."""
-    a = center - reach
+    a = max(0.0, center - reach)
     e = env_db(seg(a, center + reach), 0.005)
-    i = int((center - a) / 0.005)
+    i = min(len(e) - 1, int((center - a) / 0.005))
     if e[i] >= thr:
         return None
     lo = i
@@ -112,11 +129,25 @@ def silence(center, thr=-36.0, reach=1.6):
     return round(a + lo * 0.005, 3), round(a + (hi + 1) * 0.005, 3)
 
 
+def read_wav(path):
+    """(sample rate, float32 samples in -1..1) of a WAV file with 16, 24 or 32-bit integer or float samples"""
+    sr, d = wavfile.read(path)
+    if d.dtype == np.int16:
+        x = d.astype(np.float32) / 32768.0
+    elif d.dtype == np.int32:
+        x = d.astype(np.float32) / 2147483648.0
+    elif d.dtype == np.uint8:
+        x = (d.astype(np.float32) - 128.0) / 128.0
+    else:
+        x = d.astype(np.float32)
+    return sr, x
+
+
 def loudness(path):
     """(integrated loudness in LUFS, peak in dBFS) of a file, measured by ffmpeg"""
     import re
     r = subprocess.run([tools.ffmpeg(), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
-                       capture_output=True, text=True).stderr
+                       capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     tail = r[r.rfind("Summary:"):]
     return float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1)), float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1))
 

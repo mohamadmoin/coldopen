@@ -86,7 +86,7 @@ def whisper(audio, languages, model="small", say=print):
     try:
         from faster_whisper import WhisperModel
     except ImportError:
-        raise Problem("Local Whisper is not installed. Install it with `pip install 'coldopen[whisper]'`, or use another provider.")
+        raise Problem("Local Whisper is not installed. Install it with `pip install faster-whisper`, or use another provider.")
     say(f"Transcribing on this machine with Whisper '{model}' (the model is downloaded on first use). This can take a while.")
     m = WhisperModel(model, device="auto", compute_type="int8")
     segs, _ = m.transcribe(str(audio), language=(languages[0] if languages else None), word_timestamps=True, vad_filter=True)
@@ -162,6 +162,9 @@ def segments(words):
 def write(words, say=print):
     p = current()
     p.work.mkdir(parents=True, exist_ok=True)
+    for name in ("words.json", "transcript.txt"):       # a transcript may have cost money: the previous one is kept once
+        if (p.work / name).is_file():
+            os.replace(p.work / name, p.work / (name + ".previous"))
     (p.work / "words.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
     ts = lambda ms: f"{ms // 60000:02d}:{ms % 60000 / 1000:05.2f}"
     segs = segments(words)
@@ -187,13 +190,15 @@ def _audio():
 def run(provider=None, file=None, model="small", say=print):
     p = current()
     langs = p.data.get("languages", [])
+    if not langs and (provider or "") != "import" and not file:
+        say("note: 'languages' is empty in project.json, so the recogniser will guess the language. Set it (for example [\"en\"]) for a better result.")
     if provider is None:      # what is available, in the order of least cost to the user
-        provider = "import" if file else "soniox" if api_key() else "whisper" if tools_has("faster_whisper") else None
+        provider = "import" if file else "whisper" if tools_has("faster_whisper") else None     # never a default that uploads
         if provider is None:
-            raise Problem("No way to transcribe is set up. Choose one:\n"
+            raise Problem("Choose how to transcribe:\n"
                           "  --provider import --file subtitles.srt   use subtitles or a word list you already have\n"
-                          "  --provider soniox                        needs SONIOX_API_KEY; sends the sound to Soniox (paid, very good on many languages)\n"
-                          "  --provider whisper                       local and free; needs `pip install 'coldopen[whisper]'`")
+                          "  --provider soniox                        needs SONIOX_API_KEY; sends the sound to Soniox (paid, labels the speakers)\n"
+                          "  --provider whisper                       local and free, no speaker labels; needs `pip install faster-whisper`")
     if provider == "import":
         if not file:
             raise Problem("`--provider import` needs `--file` with an SRT, VTT or JSON file.")
@@ -207,11 +212,16 @@ def run(provider=None, file=None, model="small", say=print):
     return write(words, say)
 
 
-def check_mix(wav, provider=None, model="small", say=print):
-    """transcribe a finished mix and print the words with times, to check by machine that every line can still be understood"""
+def _plain(t):
+    return re.sub(r"[\W_]+", "", t, flags=re.UNICODE).lower()
+
+
+def check_mix(wav, provider=None, model="small", cut=None, say=print):
+    """transcribe a finished mix and print the words with times, to check by machine that every line can still be understood.
+    With `cut`, each caption of that cut is compared with what was heard around its time."""
     p = current()
     langs = p.data.get("languages", [])
-    provider = provider or ("soniox" if api_key() else "whisper")
+    provider = provider or "whisper"
     words = soniox(wav, langs, say) if provider == "soniox" else whisper(wav, langs, model, say)
     line, last = [], None
     for w in words:
@@ -220,6 +230,26 @@ def check_mix(wav, provider=None, model="small", say=print):
         line.append(w); last = w["s"]
     if line:
         say(f"{line[0]['s'] / 1000:6.2f}  " + " ".join(x["w"] for x in line))
+    if cut:
+        from .project import out_time_near
+        edl = p.load_cut(cut)
+        (p.work / cut).mkdir(parents=True, exist_ok=True)
+        (p.work / cut / "asr.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+        say("")
+        say("captions against what was heard (a word counts when it was heard within 1.5 s of its caption):")
+        tot = hit = 0
+        for c in edl["captions"]:
+            t0, t1 = out_time_near(edl, c["s"]), out_time_near(edl, c["e"])
+            near = [w for w in words if t0 - 1.5 <= w["s"] / 1000 <= t1 + 1.5]
+            heard = "".join(_plain(w["w"]) for w in near)
+            want = [x for x in c["text"].split() if _plain(x)]
+            got = [x for x in want if _plain(x) in heard]
+            tot += len(want); hit += len(got)
+            if len(got) < len(want):
+                say(f"  {t0:6.2f} s  caption: {c['text']}")
+                say(f"            heard:   {' '.join(w['w'] for w in near if t0 - 0.3 <= w['s'] / 1000 <= t1 + 0.3)}")
+        say(f"{hit} of {tot} caption words were heard as written ({100 * hit / max(1, tot):.0f} %). A difference is often only spelling (a digit for a "
+            "number word, another script for a borrowed word): read the two lines above before treating it as a lost word.")
     return words
 
 

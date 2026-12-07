@@ -1,5 +1,5 @@
 """First look at a source video: its size, frame rate and length; its sound as a 48 kHz mono track at a standard level;
-where the picture changes (cuts and re-framings); where graphics are burned into the picture; and a contact sheet.
+where the picture changes (cuts and re-framings); and a contact sheet. (`region_changes` finds when a graphic covers a given spot.)
 Creates project.json if there is none, and fills in the facts about the source."""
 import json, os, re, subprocess
 from fractions import Fraction
@@ -13,13 +13,18 @@ SPEECH_LUFS = -16.0     # the extracted track is brought to this loudness, so le
 
 
 def probe(video):
+    err = subprocess.run([tools.ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     cap = cv2.VideoCapture(str(video))
-    if not cap.isOpened():
-        raise Problem(f"Could not open {video} as a video.")
-    w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    fr = Fraction(cap.get(cv2.CAP_PROP_FPS)).limit_denominator(1001)
-    cap.release()
-    err = subprocess.run([tools.ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True).stderr
+    if cap.isOpened():
+        w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        fr = Fraction(cap.get(cv2.CAP_PROP_FPS)).limit_denominator(1001)
+        cap.release()
+    else:       # OpenCV cannot open some paths (non-English letters on Windows): read the same facts from ffmpeg's description
+        v = re.search(r"Video: [^\n]*?(\d{2,5})x(\d{2,5})[^\n]*?([\d.]+) fps", err)
+        if not v:
+            raise Problem(f"Could not read {video} as a video.")
+        w, h = int(v.group(1)), int(v.group(2))
+        fr = {"23.98": Fraction(24000, 1001), "29.97": Fraction(30000, 1001), "59.94": Fraction(60000, 1001)}.get(v.group(3), Fraction(v.group(3)).limit_denominator(1001))
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
     if not m:
         raise Problem(f"ffmpeg could not read the length of {video}.")
@@ -33,7 +38,7 @@ def extract_audio(video, out, layout, gain_db=None, say=print):
     mono = "pan=mono|c0=0.5*c0+0.5*c1" if layout == "stereo" else "aformat=channel_layouts=mono"
     if gain_db is None:
         r = subprocess.run([tools.ffmpeg(), "-hide_banner", "-nostats", "-i", str(video), "-vn", "-af", f"{mono},ebur128=peak=sample", "-f", "null", "-"],
-                           capture_output=True, text=True).stderr
+                           capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
         tail = r[r.rfind("Summary:"):]
         loud, peak = float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1)), float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1))
         gain_db = round(min(SPEECH_LUFS - loud, -0.5 - peak), 1)        # to the standard level, but never into clipping
@@ -46,7 +51,7 @@ def extract_audio(video, out, layout, gain_db=None, say=print):
 def shot_changes(video, low=0.08):
     """times where the picture changes, with ffmpeg's scene score: about 0.3 and up is a cut, lower values are re-framings or graphics"""
     r = subprocess.run([tools.ffmpeg(), "-hide_banner", "-nostats", "-loglevel", "error", "-i", str(video), "-an", "-vf",
-                        f"scale=320:-1,select='gt(scene,{low})',metadata=print:file=-", "-f", "null", "-"], capture_output=True, text=True)
+                        f"scale=320:-1,select='gt(scene,{low})',metadata=print:file=-", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     ev = re.findall(r"pts_time:([0-9.]+)\n.*?scene_score=([0-9.]+)", r.stdout)
     return [dict(t=round(float(a), 2), score=round(float(b), 3)) for a, b in ev]
 
@@ -126,11 +131,15 @@ def run(root, video=None, gain_db=None, quick=False, say=print):
     data["source"] = dict(file=rel, **facts, audio_gain_db=gain)
     pj.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     say(f"project.json written; sound in {work / 'audio48k.wav'}")
+    if not (root / "AGENTS.md").exists():                # a new project gets the guide and skills for a coding agent
+        from . import agent
+        agent.install(root, say=lambda *_: None)
+        say("guide for a coding agent written: AGENTS.md, CLAUDE.md and .claude/skills/ (refresh them later with `coldopen agent-setup --force`)")
     if quick:
         return data
     ing = work / "ingest"; ing.mkdir(parents=True, exist_ok=True)
     shots = cluster(shot_changes(video))
-    (ing / "shots.json").write_text(json.dumps(shots, indent=1))
+    (ing / "shots.json").write_text(json.dumps(shots, indent=1), encoding="utf-8")
     cuts = [s for s in shots if s["kind"] == "cut"]
     say(f"picture changes: {len(cuts)} cuts, {len(shots) - len(cuts)} smaller changes (re-framings, fades, large graphics) -> {ing / 'shots.json'}")
     for s in shots[:60]:
